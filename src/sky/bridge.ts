@@ -1,7 +1,8 @@
+import { ISLAND_SPACING } from "./materials";
 import { BRIDGE_COUNT } from "./state";
 
 export const TILE_LIFETIME = 3000;
-export const ISLAND_SPACING = 15;
+export { ISLAND_SPACING } from "./materials";
 export type Platform = {
   id: string;
   x: number;

@@ -111,3 +111,25 @@ it("connects the garden by permanent ground without advancing a checkpoint", () 
     ).sky,
   ).toEqual(found);
 });
+
+it("requires the equipped pickaxe and preserves each distinct cloud crystal", () => {
+  const action = { type: "mine", id: "camp" } as const;
+  const startingSave = initialSave();
+  const unequipped = transition(startingSave, {
+    type: "equip",
+    item: "pickaxe",
+  });
+  expect(transition(unequipped, { type: "sky", action })).toBe(unequipped);
+  const gathered = transition(startingSave, { type: "sky", action });
+  expect(gathered.sky.mined).toEqual(["camp"]);
+  expect(transition(gathered, { type: "sky", action })).toBe(gathered);
+  expect(skyTransition(gathered.sky, { type: "restart" }).mined).toEqual([
+    "camp",
+  ]);
+  expect(parseSky({ mined: ["camp", "bad", "camp"] }).mined).toEqual(["camp"]);
+  const other = transition(startingSave, {
+    type: "sky",
+    action: { type: "mine", id: "garden" },
+  });
+  expect(mergePermanent(gathered, other).sky.mined).toEqual(["camp", "garden"]);
+});

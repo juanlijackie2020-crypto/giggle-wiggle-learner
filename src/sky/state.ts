@@ -1,3 +1,4 @@
+import { cloudOres, type CloudOreId } from "./materials";
 import { cloudLandmarks, type CloudId } from "./garden";
 export const BRIDGE_COUNT = 3;
 export const RAINBOW_QUANTITY = 8;
@@ -27,14 +28,17 @@ export type SkyProgress = {
   answered: number;
   claimed: boolean;
   clouds: CloudId[];
+  mined: CloudOreId[];
 };
 export const initialSky: SkyProgress = {
   checkpoint: 0,
   answered: 0,
   claimed: false,
   clouds: [],
+  mined: [],
 };
 export type SkyAction =
+  | { type: "mine"; id: CloudOreId }
   | { type: "discover"; id: CloudId }
   | { type: "land"; island: number }
   | { type: "answer"; index: number; value: string }
@@ -52,7 +56,9 @@ export function parseSky(value: unknown): SkyProgress {
       : 0;
   const answered = x?.answered ?? 0;
   const clouds = Array.isArray(x?.clouds) ? x.clouds : [];
+  const mined = Array.isArray(x?.mined) ? x.mined : [];
   return {
+    mined: cloudOres.map(({ id }) => id).filter((id) => mined.includes(id)),
     clouds: cloudLandmarks
       .map(({ id }) => id)
       .filter((id) => clouds.includes(id)),
@@ -68,8 +74,18 @@ export function parseSky(value: unknown): SkyProgress {
   };
 }
 
-export function skyTransition(s: SkyProgress, action: SkyAction): SkyProgress {
+export function skyTransition(
+  s: SkyProgress,
+  action: SkyAction,
+  pickaxe = true,
+): SkyProgress {
   switch (action.type) {
+    case "mine":
+      return pickaxe &&
+        !s.mined.includes(action.id) &&
+        cloudOres.some(({ id }) => id === action.id)
+        ? { ...s, mined: [...s.mined, action.id] }
+        : s;
     case "discover":
       return s.clouds.includes(action.id)
         ? s
@@ -94,6 +110,11 @@ export function skyTransition(s: SkyProgress, action: SkyAction): SkyProgress {
         ? { ...s, claimed: true }
         : s;
     case "restart":
-      return { ...initialSky, claimed: s.claimed, clouds: s.clouds };
+      return {
+        ...initialSky,
+        claimed: s.claimed,
+        clouds: s.clouds,
+        mined: s.mined,
+      };
   }
 }

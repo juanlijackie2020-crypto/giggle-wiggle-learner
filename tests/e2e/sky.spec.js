@@ -63,6 +63,22 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
   page,
 }) => {
   const world = await start(page);
+  await page.getByRole("button", { name: "任务", exact: true }).click();
+  await page.getByRole("button", { name: "追踪云晶采集" }).click();
+  await expect(page.getByText("下一处：起点岛左侧。")).toBeVisible();
+  await page.keyboard.press("f");
+  await expect(page.getByText(/站稳并靠近发光的云晶矿/)).toBeVisible();
+  await travel(page, world, "KeyA", -2.5);
+  await page.keyboard.press("f");
+  await expect(page.getByText("追踪：云晶采集 1 / 3")).toBeVisible();
+  await page.keyboard.press("f");
+  await expect(page.getByText("追踪：云晶采集 1 / 3")).toBeVisible();
+  await travel(page, world, "KeyD", -0.03);
+  await page.getByRole("button", { name: "任务", exact: true }).click();
+  await page.getByRole("button", { name: "追踪安全岛巡游" }).click();
+  await expect(
+    page.getByText("下一站：第一座中途安全岛的蓝旗。"),
+  ).toBeVisible();
   await goNorth(page, world, -2.12);
   await goNorth(page, world, -3.58, true);
   await expect(world).toHaveAttribute("data-tile", "bridge-0-0");
@@ -102,12 +118,32 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
       await expect(
         page.getByRole("button", { name: "打开宝箱机关" }),
       ).toHaveCount(0);
+      await expect(
+        page.getByText("下一站：第二座中途安全岛的蓝旗。"),
+      ).toBeVisible();
+      await travel(page, world, "KeyA", 8.53);
+      await page.getByRole("button", { name: "挥镐", exact: true }).click();
+      await expect(page.getByText("采到云晶 ×1，已放入背包。")).toBeVisible();
+      await goNorth(page, world, -14.58);
       await travel(page, world, "KeyA", 0.06);
       await expect(world).toHaveAttribute("data-tile", "island-1");
       await page.goto("/");
       await page.getByRole("button", { name: "开始过桥" }).click();
       await expect(world).toHaveAttribute("data-checkpoint", "1");
       await expect(page.getByText("云形探索 3 / 3")).toBeVisible();
+    } else if (segment === 1) {
+      await goNorth(page, world, -29.94);
+      await travel(page, world, "KeyD", 2.7);
+      await page.keyboard.press("f");
+      await expect(page.getByText("采到云晶 ×1，已放入背包。")).toBeVisible();
+      await travel(page, world, "KeyA", 0.06);
+      await page.getByRole("button", { name: "任务", exact: true }).click();
+      await expect(
+        page.getByText("云晶采集 3 / 3", { exact: true }),
+      ).toBeVisible();
+      await page
+        .getByRole("button", { name: "返回天空岛", exact: true })
+        .click();
     }
   }
 
@@ -136,6 +172,8 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
   await expect(
     page.getByRole("button", { name: "云形发现家 ×1" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "材料", exact: true }).click();
+  await expect(page.getByRole("button", { name: "云晶 ×3" })).toBeVisible();
   const save = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)),
     saveKey,
@@ -147,6 +185,7 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
     answered: 0,
     claimed: true,
     clouds: ["heart", "star", "rabbit"],
+    mined: ["camp", "garden", "second-island"],
   });
 });
 
@@ -173,6 +212,21 @@ test("mobile touch moves and jumps without keyboard", async ({ browser }) => {
       type: "touchEnd",
       touchPoints: [],
     });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [
+        { x: box.x + box.width / 2 - 30, y: box.y + box.height / 2 },
+      ],
+    });
+    await expect
+      .poll(async () => Number(await world.getAttribute("data-x")))
+      .toBeLessThan(-2);
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await page.getByRole("button", { name: "挥镐", exact: true }).tap();
+    await expect(page.getByText("采到云晶 ×1，已放入背包。")).toBeVisible();
     await page.getByRole("button", { name: "跳跃" }).tap();
     await expect
       .poll(async () => Number(await world.getAttribute("data-y")))

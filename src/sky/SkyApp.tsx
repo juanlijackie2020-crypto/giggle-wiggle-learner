@@ -1,3 +1,4 @@
+import { cloudOres, type CloudOreId } from "./materials";
 import { cloudLandmarks, gardenBadge, type CloudId } from "./garden";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { GameBoundary, Joystick } from "../GameUI";
@@ -9,7 +10,7 @@ import { BRIDGE_COUNT, questions, RAINBOW_QUANTITY } from "./state";
 import "./sky.css";
 
 const SkyWorld = lazy(() => import("./World"));
-type Panel = "welcome" | "play" | "pause" | "quiz" | "reward" | "bag";
+type Panel = "welcome" | "play" | "pause" | "quiz" | "reward" | "bag" | "tasks";
 const movementKeys = new Set([
   "KeyW",
   "KeyA",
@@ -18,6 +19,7 @@ const movementKeys = new Set([
   "ArrowUp",
   "ArrowLeft",
   "ArrowDown",
+  "KeyF",
   "ArrowRight",
   "Space",
 ]);
@@ -55,6 +57,9 @@ export default function SkyApp({
   const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const [hidden, setHidden] = useState(document.hidden);
   const [mount, setMount] = useState(0);
+  const [trackedTask, setTrackedTask] = useState<"route" | "ore" | null>(null);
+  const [nearOre, setNearOre] = useState<CloudOreId | null>(null);
+  const [mineNotice, setMineNotice] = useState("");
   const [lastCloud, setLastCloud] = useState<CloudId | null>(null);
   const [falls, setFalls] = useState(0);
   const [hint, setHint] = useState(false);
@@ -62,6 +67,14 @@ export default function SkyApp({
   const paused = externalPaused || hidden || panel !== "play" || error;
   const sky = save.sky;
   const question = questions[sky.answered];
+  const nextOre = cloudOres.find(({ id }) => !sky.mined.includes(id));
+  const nextStop = ["第一座中途安全岛", "第二座中途安全岛", "宝箱岛"][
+    sky.checkpoint
+  ];
+  const routeHint = nextStop
+    ? `下一站：${nextStop}的蓝旗。`
+    : "已经到达宝箱岛。";
+  const oreHint = nextOre ? `下一处：${nextOre.name}。` : "三处云晶矿已采齐。";
 
   useEffect(() => {
     function visibility() {
@@ -88,9 +101,11 @@ export default function SkyApp({
       e.preventDefault();
       if (e.code === "Space") {
         if (!e.repeat) input.jump = true;
-      } else input.keys.add(e.code);
+      } else if (e.code !== "KeyF" || !e.repeat) input.keys.add(e.code);
     };
-    const up = (e: KeyboardEvent) => input.keys.delete(e.code);
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "KeyF") input.keys.delete(e.code);
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     return () => {
@@ -104,6 +119,8 @@ export default function SkyApp({
     dispatch({ type: "sky", action: { type: "restart" } });
     setFalls(0);
     setLastCloud(null);
+    setNearOre(null);
+    setMineNotice("");
     setHint(false);
     setMount((key) => key + 1);
     resume();
@@ -139,6 +156,16 @@ export default function SkyApp({
                 setLastCloud(id);
                 playTone("collect", save.muted);
               }}
+              onNearOre={(id) => {
+                setNearOre(id);
+                if (id) setMineNotice("");
+              }}
+              onMineNotice={setMineNotice}
+              onMine={(id) => {
+                dispatch({ type: "sky", action: { type: "mine", id } });
+                setMineNotice("采到云晶 ×1，已放入背包。");
+                playTone("collect", save.muted);
+              }}
               onFall={() => setFalls((count) => count + 1)}
             />
           </Suspense>
@@ -148,6 +175,7 @@ export default function SkyApp({
         <strong>☁ 天空方块岛</strong>
         <nav aria-label="天空冒险菜单">
           <button onClick={onLevels}>关卡</button>
+          <button onClick={() => setPanel("tasks")}>任务</button>
           <button onClick={() => setPanel("bag")}>背包</button>
           <button onClick={() => setPanel("pause")}>暂停</button>
         </nav>
@@ -177,6 +205,16 @@ export default function SkyApp({
         {falls > 0 && (
           <p role="status">回到安全岛了，桥块已恢复。靠近边缘再跳。</p>
         )}
+        {trackedTask && (
+          <div className="sky-task-tracker">
+            <strong>
+              {trackedTask === "route"
+                ? "追踪：安全岛巡游"
+                : `追踪：云晶采集 ${sky.mined.length} / ${cloudOres.length}`}
+            </strong>
+            <p>{trackedTask === "route" ? routeHint : oreHint}</p>
+          </div>
+        )}
         {storageError && <p role="alert">浏览器无法保存进度。</p>}
         {sky.checkpoint === BRIDGE_COUNT && panel === "play" && (
           <button
@@ -195,6 +233,14 @@ export default function SkyApp({
       {panel === "play" && !error && (
         <>
           <Joystick />
+          {(nearOre || mineNotice) && (
+            <p className="sky-mine-feedback" role="status">
+              {mineNotice || "附近有云晶矿 · 按 F 或点挥镐"}
+            </p>
+          )}
+          <button className="sky-mine" onClick={() => input.keys.add("KeyF")}>
+            挥镐
+          </button>
           <button
             className="sky-jump"
             onPointerDown={(e) => {
@@ -231,7 +277,10 @@ export default function SkyApp({
               踩到彩虹方块后，3
               秒就会消失。右侧两块方块可以先练习，蓝旗是安全点。
             </p>
-            <p>方向键或 WASD 移动，空格跳跃。手机用摇杆和跳跃按钮。</p>
+            <p>
+              方向键或 WASD
+              移动，空格跳跃。手机用摇杆和跳跃按钮。打开「任务」可追踪安全岛和云晶矿。
+            </p>
             <button className="primary" onClick={resume}>
               开始过桥
             </button>
@@ -242,6 +291,51 @@ export default function SkyApp({
               继续过桥
             </button>{" "}
             <button onClick={restart}>重新挑战第三关</button>
+          </Dialog>
+        ) : panel === "tasks" ? (
+          <Dialog title="天空岛任务">
+            <section className="sky-task-tracker">
+              <strong>
+                安全岛巡游 {sky.checkpoint} / {BRIDGE_COUNT}
+              </strong>
+              <p>{routeHint} 落地到达蓝旗所在的小岛会自动记录。</p>
+              <button
+                onClick={() => {
+                  setTrackedTask("route");
+                  resume();
+                }}
+              >
+                追踪安全岛巡游
+              </button>
+            </section>
+            <section className="sky-task-tracker">
+              <strong>
+                云晶采集 {sky.mined.length} / {cloudOres.length}
+              </strong>
+              <p>
+                {oreHint} 装备工具镐，靠近矿点后按 F
+                或点「挥镐」。跳过的矿点也可以在重玩时补采。
+              </p>
+              <button
+                onClick={() => {
+                  setTrackedTask("ore");
+                  resume();
+                }}
+              >
+                追踪云晶采集
+              </button>
+            </section>
+            <button onClick={resume}>返回天空岛</button>
+            {trackedTask && (
+              <button
+                onClick={() => {
+                  setTrackedTask(null);
+                  resume();
+                }}
+              >
+                停止追踪
+              </button>
+            )}
           </Dialog>
         ) : panel === "bag" ? (
           <Dialog title="冒险背包">

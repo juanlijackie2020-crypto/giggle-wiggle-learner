@@ -173,7 +173,7 @@ export type Action =
   | { type: "parkour-reset" };
 export function transition(s: Save, a: Action): Save {
   if (a.type === "sky") {
-    const sky = skyTransition(s.sky, a.action);
+    const sky = skyTransition(s.sky, a.action, s.equipment.pickaxe);
     return sky === s.sky ? s : { ...s, sky };
   }
   if (a.type === "level" && a.level === 3)
@@ -518,6 +518,7 @@ export function mergePermanent(s: Save, other: Save): Save {
       ...s.sky,
       claimed: s.sky.claimed || other.sky.claimed,
       clouds: [...s.sky.clouds, ...other.sky.clouds],
+      mined: [...s.sky.mined, ...other.sky.mined],
     }),
     mined: union(s.mined, other.mined),
     tasks: { ...s.tasks, badges: union(s.tasks.badges, other.tasks.badges) },

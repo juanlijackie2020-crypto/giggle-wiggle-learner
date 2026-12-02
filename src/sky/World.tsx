@@ -1,3 +1,4 @@
+import { CLOUD_ORE_RANGE, cloudOres, type CloudOreId } from "./materials";
 import { cloudLandmarks, type CloudId } from "./garden";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -22,11 +23,24 @@ type Props = {
   paused: boolean;
   onLand: (island: number) => void;
   onFall: () => void;
+  onMine: (id: CloudOreId) => void;
+  onMineNotice: (message: string) => void;
+  onNearOre: (id: CloudOreId | null) => void;
   onDiscover: (id: CloudId) => void;
   status: HTMLDivElement | null;
 };
 
-function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
+function World({
+  save,
+  paused,
+  onLand,
+  onFall,
+  onDiscover,
+  onMine,
+  onMineNotice,
+  onNearOre,
+  status,
+}: Props) {
   const avatar = useRef<Group>(null);
   const checkpoint = useRef(save.sky.checkpoint);
   const player = useRef({
@@ -39,6 +53,8 @@ function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
   const starts = useRef(new Map<string, number>());
   const clock = useRef(new PlayClock());
   const countdown = useRef("");
+  const oreNearby = useRef<CloudOreId | null>(null);
+  const [swing, setSwing] = useState(0);
   const discovered = useRef(new Set(save.sky.clouds));
   const chestOpen = save.sky.claimed && save.sky.answered === questions.length;
   const [digits, setDigits] = useState<Record<string, number>>({});
@@ -119,6 +135,25 @@ function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
         if (cloud) {
           discovered.current.add(cloud.id);
           onDiscover(cloud.id);
+        }
+      }
+      const ore = p.grounded
+        ? cloudOres.find(
+            ({ id, x, z }) =>
+              !save.sky.mined.includes(id) &&
+              Math.hypot(p.x - x, p.z - z) <= CLOUD_ORE_RANGE,
+          )
+        : undefined;
+      if ((ore?.id ?? null) !== oreNearby.current) {
+        oreNearby.current = ore?.id ?? null;
+        onNearOre(oreNearby.current);
+      }
+      if (input.keys.delete("KeyF")) {
+        if (!save.equipment.pickaxe) onMineNotice("请先在背包装备青晶工具镐。");
+        else if (!ore) onMineNotice("站稳并靠近发光的云晶矿，再挥镐采集。");
+        else {
+          setSwing((value) => value + 1);
+          onMine(ore.id);
         }
       }
       if (avatar.current && (dx || dz))
@@ -209,6 +244,28 @@ function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
             )}
           </group>
         ))}
+      {cloudOres
+        .filter(({ id }) => !save.sky.mined.includes(id))
+        .map(({ id, x, z }) => (
+          <group key={id} position={[x, 0, z]}>
+            <mesh position={[0, 0.13, 0]}>
+              <boxGeometry args={[0.78, 0.26, 0.7]} />
+              <meshStandardMaterial color="#526a94" />
+            </mesh>
+            <mesh position={[0, 0.45, 0]} rotation={[0, Math.PI / 4, 0]}>
+              <boxGeometry args={[0.39, 0.65, 0.39]} />
+              <meshStandardMaterial
+                color="#85ffe9"
+                emissive="#17a899"
+                emissiveIntensity={0.45}
+              />
+            </mesh>
+            <mesh position={[0.27, 0.29, 0.12]}>
+              <boxGeometry args={[0.19, 0.34, 0.19]} />
+              <meshStandardMaterial color="#abe9ff" />
+            </mesh>
+          </group>
+        ))}
       {cloudLandmarks.map((cloud) => (
         <group key={cloud.id} position={[cloud.x, 0, gardenZ + cloud.z]}>
           <mesh position={[0, 0.04, 0]}>
@@ -273,6 +330,7 @@ function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
       </group>
       <group ref={avatar}>
         <Avatar
+          swing={swing}
           appearance={save.appearance}
           {...save.equipment}
           paused={paused}

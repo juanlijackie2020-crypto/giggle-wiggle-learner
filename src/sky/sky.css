@@ -126,3 +126,34 @@
   font-size: 0.85rem;
   font-weight: 700;
 }
+
+.sky-task-tracker {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #e1eefb;
+}
+.sky-mine {
+  position: absolute;
+  right: 20px;
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 74px);
+  width: 82px;
+  touch-action: manipulation;
+}
+.sky-mine-feedback {
+  position: absolute;
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 122px);
+  right: 20px;
+  max-width: min(230px, 60vw);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: #eff8ff;
+}
+@media (max-width: 480px) {
+  .sky-header nav {
+    gap: 3px;
+  }
+  .sky-header button {
+    padding-inline: 8px;
+  }
+}

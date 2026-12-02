@@ -193,6 +193,12 @@ export default function Inventory({
       count: 1,
       desc: "在天空岛的云端花园发现三种云形后永久获得。",
     }] : []),
+    ...(save.activeLevel === 3 || save.sky.mined.length > 0 ? [{
+      id: "cloud-crystal",
+      name: "云晶",
+      count: save.sky.mined.length,
+      desc: "在天空岛安全区域用工具镐采集。每处可采一次，重玩保留。",
+    }] : []),
     ...tasks
       .filter((t) => save.tasks.badges.includes(t.id))
       .map((t) => ({
@@ -207,7 +213,7 @@ export default function Inventory({
       ? "equipment"
       : ["wood", "amber", "tablets"].includes(id)
         ? "tasks"
-        : ["blocks", "quartz", "desert-quartz", "rainbow-blocks"].includes(id)
+        : ["blocks", "quartz", "desert-quartz", "rainbow-blocks", "cloud-crystal"].includes(id)
           ? "materials"
           : "collections";
   const filtered = items.filter(
@@ -267,7 +273,7 @@ export default function Inventory({
               aria-pressed={selected === i.id}
               onClick={() => setSelected(i.id)}
             >
-              <ItemIcon kind={i.id === "desert-quartz" ? "quartz" : i.id} />
+              <ItemIcon kind={["desert-quartz", "cloud-crystal"].includes(i.id) ? "quartz" : i.id} />
               <span>{i.name}</span>
               <b
                 data-testid={
