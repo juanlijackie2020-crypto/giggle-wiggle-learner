@@ -6,7 +6,7 @@ const level = JSON.parse(
 const key = "qianqian-forest-v1";
 const { columns, rows, cellSize, entrance, exit } = level.maze;
 const cellPosition = (c) => [
-  (c % columns - entrance % columns) * cellSize,
+  ((c % columns) - (entrance % columns)) * cellSize,
   ((rows - 1) / 2 - Math.floor(c / columns)) * cellSize,
 ];
 function route(a, b) {
@@ -46,7 +46,9 @@ async function start(page, url = "/?level=2") {
     });
     if (await parentEntry.isVisible()) {
       await parentEntry.click();
-      await page.getByRole("button", { name: "我是家长，进入第二关测试" }).click();
+      await page
+        .getByRole("button", { name: "我是家长，进入第二关测试" })
+        .click();
     } else {
       await picker.getByRole("button", { name: /第二关 · 沙漠神殿/ }).click();
     }
@@ -118,7 +120,9 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
   await start(page);
   expect((await saved(page)).everCompleted).toBe(false);
   const music = page.locator('audio[src$="oasis-loop.mp3"]');
-  await expect.poll(() => music.evaluate((audio) => audio.currentTime)).toBeGreaterThan(0);
+  await expect
+    .poll(() => music.evaluate((audio) => audio.currentTime))
+    .toBeGreaterThan(0);
   await page.getByRole("button", { name: "暂停游戏" }).click();
   await expect.poll(() => music.evaluate((audio) => audio.paused)).toBe(true);
   await close(page);
@@ -142,7 +146,16 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
     "true",
   );
   await walk(page, 0, level.checkpoints[1][2]);
+  const world = page.getByTestId("desert-world");
+  await expect(world).toHaveAttribute("data-trail-visible", "-1");
+  await walk(page, 0, 11.45, 0.2);
+  await expect(world).toHaveAttribute("data-trail-visible", String(entrance));
+  expect((await saved(page)).desert.trailCells).toEqual([]);
   await walk(page, ...cellPosition(entrance));
+  await expect
+    .poll(async () => (await saved(page)).desert.trailCells)
+    .toEqual([entrance]);
+  await expect(world).toHaveAttribute("data-trail-visible", "-1");
   let cell = entrance;
   for (const t of level.tablets) {
     await travel(page, cell, t.cell);
@@ -159,6 +172,9 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
   }
   await page.screenshot({ path: "test-results/desert-small-maze.png" });
   await travel(page, cell, exit);
+  expect((await saved(page)).desert.trailCells.length).toBeGreaterThanOrEqual(
+    8,
+  );
   await walk(page, 0, -24.3, 0.15);
   await expect(page.getByTestId("desert-world")).toHaveAttribute(
     "data-near",
@@ -194,6 +210,7 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
   s = await saved(page);
   expect(s.desert.questionSet.questions[0]).toEqual(first);
   expect(s.desert.tablets).toHaveLength(3);
+  expect(s.desert.trailCells.length).toBeGreaterThanOrEqual(8);
   expect(s.appearance.outfit).toBe("bunny");
   await walk(page, 0, -34);
   await page.keyboard.press("e");
@@ -311,7 +328,7 @@ test("gate collision, animal speech, guide, optional steps, map and cross-tab pa
   await walk(page, 25, -24);
   await walk(page, 0, -24);
   await page.keyboard.press("e");
-  await expect(page.locator(".desert-toast")).toContainText("还差 3");
+  await expect(page.locator(".desert-toast")).toContainText("还差 11");
   await page.keyboard.down("w");
   await page.waitForTimeout(1500);
   await page.keyboard.up("w");
@@ -321,7 +338,9 @@ test("gate collision, animal speech, guide, optional steps, map and cross-tab pa
   await expect(
     page.getByRole("dialog", { name: "我的迷宫探险图" }),
   ).toBeVisible();
-  await expect(page.getByRole("dialog").getByText(/已走 \d+\/16/)).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText(/已走 \d+\/16/),
+  ).toBeVisible();
   await close(page);
   const other = await context.newPage();
   await other.goto("/");

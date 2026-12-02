@@ -36,6 +36,7 @@ export const desertTasks = [
 ];
 export type DesertProgress = {
   tablets: string[];
+  trailCells: number[];
   broken: boolean;
   gate: boolean;
   checkpoint: number;
@@ -66,6 +67,7 @@ const blank = (): QuestionProgress => ({
 });
 export const initialDesert = (seed = randomSeed()): DesertProgress => ({
   tablets: [],
+  trailCells: [],
   broken: false,
   gate: false,
   checkpoint: 0,
@@ -86,7 +88,14 @@ export const initialDesert = (seed = randomSeed()): DesertProgress => ({
   steps: { friends: [], discover: [], tracks: [] },
   badges: [],
 });
+export const TRAIL_TABLETS_REQUIRED = 8;
+export const remainingTablets = (s: DesertProgress) =>
+  level.tablets.length -
+  s.tablets.length +
+  Math.max(0, TRAIL_TABLETS_REQUIRED - s.trailCells.length);
+
 export type DesertAction =
+  | { type: "trail-tablet"; cell: number }
   | { type: "tablet"; id: string }
   | { type: "break" }
   | { type: "gate" }
@@ -107,6 +116,13 @@ export function desertTransition(
   pickaxe = true,
 ): DesertProgress {
   switch (a.type) {
+    case "trail-tablet":
+      return Number.isInteger(a.cell) &&
+        a.cell >= 0 &&
+        a.cell < mazeCellCount &&
+        !s.trailCells.includes(a.cell)
+        ? { ...s, trailCells: [...s.trailCells, a.cell] }
+        : s;
     case "tablet":
       return !level.tablets.some((t) => t.id === a.id) ||
         s.tablets.includes(a.id) ||
@@ -116,7 +132,7 @@ export function desertTransition(
     case "break":
       return pickaxe ? { ...s, broken: true } : s;
     case "gate":
-      return s.tablets.length === 3 ? { ...s, gate: true } : s;
+      return !s.gate && remainingTablets(s) === 0 ? { ...s, gate: true } : s;
     case "mine":
       return pickaxe &&
         level.ores.some((o) => o.id === a.id) &&
@@ -317,6 +333,7 @@ export function parseDesert(value: unknown): DesertProgress {
   return {
     ...e,
     tablets,
+    trailCells: ints(x.trailCells, mazeCellCount),
     broken: x.broken === true,
     gate,
     solved,
@@ -355,7 +372,8 @@ export function parseDesert(value: unknown): DesertProgress {
     checkpoint: visited.includes(x.checkpoint ?? -1) ? x.checkpoint! : 0,
     visited,
     // Cell IDs describe different locations in the original 7×7 layout.
-    explored: x.mazeLayout === e.mazeLayout ? ints(x.explored, mazeCellCount) : [],
+    explored:
+      x.mazeLayout === e.mazeLayout ? ints(x.explored, mazeCellCount) : [],
     task: desertTasks.some((t) => t.id === x.task) ? x.task! : null,
     steps,
     badges: ids(

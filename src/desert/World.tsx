@@ -34,13 +34,19 @@ import {
   type Point,
   type Wall,
 } from "./maze";
-import type { DesertAction } from "./state";
-import { DesertAnimal, DesertChest, SkeletonModel, TempleSlots } from "./Models";
+import { remainingTablets, type DesertAction } from "./state";
+import {
+  DesertAnimal,
+  DesertChest,
+  SkeletonModel,
+  TempleSlots,
+} from "./Models";
 export type DesertStatus = {
   x: number;
   y: number;
   z: number;
   near: string;
+  trailVisible: number;
   grounded: boolean;
   draws: number;
   guide: boolean;
@@ -278,6 +284,25 @@ function Token({ p, kind }: { p: Point; kind: "tablet" | "ore" | "marker" }) {
     </group>
   );
 }
+function TrailTablet({ cell, paused }: { cell: number; paused: boolean }) {
+  const model = useRef<Group>(null);
+  useFrame((_, dt) => {
+    if (model.current && !paused)
+      model.current.position.y = MathUtils.damp(
+        model.current.position.y,
+        0.3,
+        13,
+        dt,
+      );
+  });
+  return (
+    <group position={cellPosition(cell)}>
+      <group ref={model} position={[0, -0.85, 0.65]} scale={0.7}>
+        <Token p={[0, 0, 0]} kind="tablet" />
+      </group>
+    </group>
+  );
+}
 export function World(props: WorldProps) {
   const { save, paused, controller } = props,
     s = save.desert;
@@ -292,6 +317,7 @@ export function World(props: WorldProps) {
     guideIndex = useRef(0);
   const { camera, gl } = useThree(),
     { world, rapier } = useRapier();
+  const [trailVisible, setTrailVisible] = useState(-1);
   const [walk, setWalk] = useState(0),
     [swing, setSwing] = useState(0),
     [camelWalk, setCamelWalk] = useState(0);
@@ -337,7 +363,11 @@ export function World(props: WorldProps) {
     const d = latest.current.save.desert,
       target = level.tablets.find((t) => !d.tablets.includes(t.id));
     if (!target) {
-      latest.current.onNotice("石板齐了！向北走，前往神殿门口。");
+      latest.current.onNotice(
+        remainingTablets(d) > 0 && !d.gate
+          ? "还要找路边石板，试着走到各个迷宫格中央。"
+          : "石板齐了！向北走，前往神殿门口。",
+      );
       return;
     }
     const p = camel.current.position,
@@ -511,10 +541,26 @@ export function World(props: WorldProps) {
     if (shadowTarget.current) shadowTarget.current.position.set(p.x, 0, p.z);
     if (clock.elapsedTime - last.current > 0.13) {
       last.current = clock.elapsedTime;
+      let visibleTrail = -1;
       if (!current.paused) {
         const cell = cellAt(p.x, p.z);
         if (cell >= 0 && !d.explored.includes(cell))
           current.dispatch({ type: "explore", cell });
+        if (cell >= 0 && !d.trailCells.includes(cell)) {
+          const [x, , z] = cellPosition(cell);
+          const distance = Math.hypot(p.x - x, p.z - (z + 0.65));
+          if (
+            distance < 2.8 &&
+            clearLine([p.x, p.y, p.z], [x, 0.6, z + 0.65], walls.current)
+          ) {
+            visibleTrail = cell;
+            if (grounded && distance < 1.2) {
+              current.dispatch({ type: "trail-tablet", cell });
+              current.onNotice("路边石板 ×1 已收集！");
+            }
+          }
+        }
+        setTrailVisible(visibleTrail);
         level.checkpoints.forEach((cp, i) => {
           if (i !== d.checkpoint && Math.hypot(p.x - cp[0], p.z - cp[2]) < 1.25)
             current.dispatch({ type: "checkpoint", index: i });
@@ -574,6 +620,7 @@ export function World(props: WorldProps) {
         y: p.y,
         z: p.z,
         near,
+        trailVisible: visibleTrail,
         grounded,
         draws: gl.info.render.calls,
         guide: guideIndex.current < guidePath.current.length,
@@ -609,6 +656,9 @@ export function World(props: WorldProps) {
       />
       <Landscape />
       <TempleSlots tablets={s.tablets} />
+      {trailVisible >= 0 && !s.trailCells.includes(trailVisible) && (
+        <TrailTablet key={trailVisible} cell={trailVisible} paused={paused} />
+      )}
       {level.deadEndClues.map((c) => (
         <Token key={c.id} p={cellPosition(c.cell)} kind="marker" />
       ))}

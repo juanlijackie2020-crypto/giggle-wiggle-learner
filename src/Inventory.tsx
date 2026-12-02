@@ -53,7 +53,7 @@ export function ItemIcon({ kind }: { kind: string }) {
           <circle cx="23" cy="20" r="5" fill="#fff3cb" />
           <path d="M23 32v25h9v-7h9v-8H32V32z" />
         </g>
-      ) : kind === "tablets" ? (
+      ) : ["tablets", "trail-tablets"].includes(kind) ? (
         <g>
           <rect x="13" y="7" width="38" height="50" rx="5" fill="#d4aa56" />
           <rect x="20" y="15" width="24" height="33" fill="#378a95" />
@@ -181,6 +181,12 @@ export default function Inventory({
             })),
         ]
       : []),
+    ...(save.desert.trailCells.length ? [{
+      id: "trail-tablets",
+      name: "路边石板",
+      count: save.desert.trailCells.length,
+      desc: "从沙漠迷宫地面弹出的石板。本轮开门需八块。",
+    }] : []),
     ...(save.sky.claimed ? [{
       id: "rainbow-blocks",
       name: "彩虹方块",
@@ -211,7 +217,7 @@ export default function Inventory({
   const categoryFor = (id: string) =>
     ["pickaxe", "backpack"].includes(id)
       ? "equipment"
-      : ["wood", "amber", "tablets"].includes(id)
+      : ["wood", "amber", "tablets", "trail-tablets"].includes(id)
         ? "tasks"
         : ["blocks", "quartz", "desert-quartz", "rainbow-blocks", "cloud-crystal"].includes(id)
           ? "materials"

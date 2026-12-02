@@ -9,6 +9,7 @@ import {
 } from "../../src/game/state";
 import {
   initialDesert,
+  TRAIL_TABLETS_REQUIRED,
   desertTransition,
   parseDesert,
   GOLD_REWARD,
@@ -33,11 +34,16 @@ import {
   validQuestionSet,
 } from "../../src/game/questions";
 import dialogue from "../../src/data/desert-dialogue.json";
+const collectTrail = (state: ReturnType<typeof initialDesert>) => {
+  for (let cell = 0; cell < TRAIL_TABLETS_REQUIRED; cell++)
+    state = desertTransition(state, { type: "trail-tablet", cell });
+  return state;
+};
 const collected = () => {
   let s = desertTransition(initialDesert(9), { type: "break" });
   for (const t of level.tablets)
     s = desertTransition(s, { type: "tablet", id: t.id });
-  return desertTransition(s, { type: "gate" });
+  return desertTransition(collectTrail(s), { type: "gate" });
 };
 const complete = () => {
   let s = collected();
@@ -52,16 +58,20 @@ describe("Desert maze and physical contract", () => {
     for (let i = 0; i < mazeCellCount; i++)
       expect(route(level.maze.entrance, i).at(-1)).toBe(i);
     expect(
-      Array.from({ length: mazeCellCount }, (_, i) => neighbors(i).length).filter(
-        (n) => n >= 3,
-      ).length,
+      Array.from(
+        { length: mazeCellCount },
+        (_, i) => neighbors(i).length,
+      ).filter((n) => n >= 3).length,
     ).toBeGreaterThanOrEqual(6);
     expect(
-      Array.from({ length: mazeCellCount }, (_, i) => neighbors(i).length).filter(
-        (n) => n === 1,
-      ).length,
+      Array.from(
+        { length: mazeCellCount },
+        (_, i) => neighbors(i).length,
+      ).filter((n) => n === 1).length,
     ).toBeGreaterThanOrEqual(3);
-    expect(level.maze.edges.length - mazeCellCount + 1).toBeGreaterThanOrEqual(2);
+    expect(level.maze.edges.length - mazeCellCount + 1).toBeGreaterThanOrEqual(
+      2,
+    );
     for (let c = 0; c < mazeCellCount; c++)
       if (
         neighbors(c).length === 1 &&
@@ -88,7 +98,8 @@ describe("Desert maze and physical contract", () => {
       expect(clearLine(cellPosition(a), cellPosition(b), mazeWalls)).toBe(true);
     for (const a of level.tablets)
       for (const b of level.tablets)
-        if (a.id !== b.id) expect(route(level.maze.entrance, a.cell)).not.toContain(b.cell);
+        if (a.id !== b.id)
+          expect(route(level.maze.entrance, a.cell)).not.toContain(b.cell);
   });
   it("loose sandstone blocks its branch; gate and all temple sides physically enclose chest", () => {
     expect(
@@ -117,8 +128,12 @@ describe("Desert questions, migration and rewards", () => {
       ...current,
       explored: [],
     });
-    expect(parseDesert({ ...current, explored: [1, 15, 16, 48] })).toEqual(current);
-    expect(desertTransition(current, { type: "explore", cell: 16 })).toBe(current);
+    expect(parseDesert({ ...current, explored: [1, 15, 16, 48] })).toEqual(
+      current,
+    );
+    expect(desertTransition(current, { type: "explore", cell: 16 })).toBe(
+      current,
+    );
   });
   for (const difficulty of ["warmup", "standard", "challenge"] as const)
     it(`${difficulty}: 50 seeded rounds respect range, operations, carry and adjacent exclusion`, () => {
@@ -164,6 +179,22 @@ describe("Desert questions, migration and rewards", () => {
     expect(s.tablets).toHaveLength(3);
     expect(desertTransition(s, { type: "tablet", id: s.tablets[0] })).toBe(s);
   });
+  it("requires eight unique trail stones and preserves gate progress from older saves", () => {
+    let s = desertTransition(initialDesert(9), { type: "break" });
+    for (const { id } of level.tablets)
+      s = desertTransition(s, { type: "tablet", id });
+    expect(desertTransition(s, { type: "gate" })).toBe(s);
+    const old = { ...s, gate: true, trailCells: undefined };
+    expect(parseDesert(old)).toMatchObject({ gate: true, trailCells: [] });
+    expect(
+      desertTransition(s, { type: "trail-tablet", cell: mazeCellCount }),
+    ).toBe(s);
+    s = collectTrail(s);
+    expect(desertTransition(s, { type: "trail-tablet", cell: 0 })).toBe(s);
+    expect(desertTransition(s, { type: "gate" }).gate).toBe(true);
+    expect(parseDesert(s).trailCells).toEqual(s.trailCells);
+    expect(desertTransition(s, { type: "restart" }).trailCells).toEqual([]);
+  });
   it("wrong attempts and exact question order survive reload; difficulty waits for next run", () => {
     let s = collected();
     const q = s.questionSet.questions[0];
@@ -195,7 +226,7 @@ describe("Desert questions, migration and rewards", () => {
       s = desertTransition(s, { type: "break" });
       for (const t of level.tablets)
         s = desertTransition(s, { type: "tablet", id: t.id });
-      s = desertTransition(s, { type: "gate" });
+      s = desertTransition(collectTrail(s), { type: "gate" });
       for (const q of s.questionSet.questions)
         s = desertTransition(s, { type: "answer", id: q.id, answer: q.answer });
       s = desertTransition(s, { type: "claim" });

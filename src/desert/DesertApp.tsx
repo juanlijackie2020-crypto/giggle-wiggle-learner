@@ -22,7 +22,14 @@ import {
 } from "../game/state";
 import type { Difficulty } from "../game/questions";
 import { level, cellPosition, mazeCellCount } from "./maze";
-import { rules, desertTasks, GOLD_REWARD, type DesertAction } from "./state";
+import {
+  rules,
+  desertTasks,
+  GOLD_REWARD,
+  remainingTablets,
+  TRAIL_TABLETS_REQUIRED,
+  type DesertAction,
+} from "./state";
 import type { DesertStatus, DesertController } from "./World";
 import lines from "../data/desert-dialogue.json";
 import "./desert.css";
@@ -44,6 +51,7 @@ const startStatus: DesertStatus = {
   y: 1,
   z: 33,
   near: "",
+  trailVisible: -1,
   grounded: false,
   draws: 0,
   guide: false,
@@ -161,7 +169,9 @@ function MazeMap({
           strokeWidth="1.5"
         />
       </svg>
-      <small>白点是你 · 北方 ↑ · 已走 {d.explored.length}/{mazeCellCount}</small>
+      <small>
+        白点是你 · 北方 ↑ · 已走 {d.explored.length}/{mazeCellCount}
+      </small>
     </div>
   );
 }
@@ -329,13 +339,13 @@ export default function DesertApp({
       return;
     }
     if (id === "gate") {
-      if (s.tablets.length < 3) {
-        notify(`机关还差 ${3 - s.tablets.length} 块石板。`);
+      if (remainingTablets(s) > 0) {
+        notify(`机关还差 ${remainingTablets(s)} 块石板。`);
         return;
       }
       send({ type: "gate" });
       playTone("correct", save.muted);
-      notify("三块石板归位！神殿大门打开了。");
+      notify("石板齐了！神殿大门打开了。");
       return;
     }
     if (id === "chest") {
@@ -344,7 +354,7 @@ export default function DesertApp({
         return;
       }
       if (!s.gate) {
-        notify("先把三块石板放进神殿机关。");
+        notify("先收齐石板，打开神殿机关。");
         return;
       }
       setPanel("quiz");
@@ -466,12 +476,18 @@ export default function DesertApp({
     level.animals.find((a) => a.id === status.near)?.name ??
     level.markers.find((m) => m.id === status.near)?.name ??
     level.deadEndClues.find((c) => c.id === status.near)?.name ??
-    { gate: "放入三块石板", sandstone: "挥镐清理砂岩", chest: "神殿宝箱" }[
+    { gate: "放入石板", sandstone: "挥镐清理砂岩", chest: "神殿宝箱" }[
       status.near
     ] ??
     (status.near.startsWith("desert-quartz") ? "采集沙漠石英" : "靠近物品互动");
   const task = desertTasks.find((t) => t.id === d.task);
   const clue = () => {
+    if (!nextTablet && !d.gate && remainingTablets(d) > 0) {
+      setCaption(
+        `阿沙：还差 ${remainingTablets(d)} 块路边石板，靠近各个迷宫格中央找找看。`,
+      );
+      return;
+    }
     say(["hero-clue", nextTablet ? `${nextTablet.id}-clue` : "all-clue"]);
   };
   return (
@@ -491,6 +507,7 @@ export default function DesertApp({
         data-grounded={status.grounded}
         data-drawcalls={status.draws}
         data-near={status.near}
+        data-trail-visible={status.trailVisible}
         data-gate={d.gate}
         data-broken={d.broken}
         data-paused={paused}
@@ -553,7 +570,7 @@ export default function DesertApp({
                 ? "神殿探险完成！"
                 : d.gate
                   ? "打开神殿宝箱"
-                  : "寻找三块神殿石板"}
+                  : "寻找神殿石板"}
             </h2>
             <div className="tablet-counter" data-testid="tablet-count">
               {level.tablets.map((t) => (
@@ -566,14 +583,18 @@ export default function DesertApp({
               ))}
               <strong>{d.tablets.length} / 3</strong>
             </div>
+            <p data-testid="trail-tablet-count">
+              路边石板 {d.trailCells.length} 块 · 开门需{" "}
+              {TRAIL_TABLETS_REQUIRED} 块
+            </p>
             <p>
               {d.completed
                 ? "黄金钥匙已存入跨关背包。"
                 : d.gate
                   ? `进入北边神殿，完成 ${d.solved.length}/3 道计算题。`
-                  : d.tablets.length === 3
+                  : remainingTablets(d) === 0
                     ? "去北方中庭，把石板放入门口机关。"
-                    : "沿通道探索，蓝旗是安全点。月亮石板前的砂岩可以用镐清理。"}
+                    : "靠近迷宫格中央，路边石板就会弹出来。月亮石板前的砂岩可以用镐清理。"}
             </p>
             {task && (
               <button onClick={() => setPanel("tasks")}>
@@ -657,9 +678,9 @@ export default function DesertApp({
           <div className="desert-welcome-art">
             ☀ <span>◇ ◇ ◇</span> 🐪
           </div>
-          <p>在阳光下的迷宫寻找三块石板，和沙漠伙伴聊天，再打开神殿宝箱。</p>
+          <p>找齐三块机关石板和八块路边石板，再去打开神殿宝箱。</p>
           <ol>
-            <li>沿通道探索，地图会记住走过的地方。</li>
+            <li>每个迷宫格藏着一块路边石板。靠近会弹出来，走近就自动收集。</li>
             <li>拿出工具镐，清理带矿石标记的松动砂岩。</li>
             <li>石板齐了就去神殿，完成三道计算题，获得黄金钥匙！</li>
           </ol>
@@ -1133,7 +1154,8 @@ export default function DesertApp({
             手机：左侧摇杆移动，右侧按钮跳跃、互动、挥镐。拖动画面空白处转镜头。
           </p>
           <p>
-            沙漠共 96 × 96 格；迷宫为 4 × 4，共 {mazeCellCount} 格，包含真实岔路和回环。到蓝旗旁会记录新的安全点，收集品不会因返回安全点而丢失。
+            沙漠共 96 × 96 格；迷宫为 4 × 4，共 {mazeCellCount}{" "}
+            格，包含真实岔路和回环。到蓝旗旁会记录新的安全点，收集品不会因返回安全点而丢失。
           </p>
           <p>
             向骆驼问路或请它带路。护目镜和围巾只改变外观，不影响难度。三只骷髅在外围巡逻，可以绕开。
