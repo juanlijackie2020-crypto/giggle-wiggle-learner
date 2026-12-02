@@ -22,6 +22,7 @@ import { input, clearInput } from "../game/input";
 import {
   level,
   cellAt,
+  mazeCellCount,
   cellPosition,
   route,
   mazeWalls,
@@ -34,7 +35,7 @@ import {
   type Wall,
 } from "./maze";
 import type { DesertAction } from "./state";
-import { DesertAnimal, DesertChest, GuardModel, TempleSlots } from "./Models";
+import { DesertAnimal, DesertChest, SkeletonModel, TempleSlots } from "./Models";
 export type DesertStatus = {
   x: number;
   y: number;
@@ -78,7 +79,7 @@ function Solid({ wall, color }: { wall: Wall; color: string }) {
 }
 const scenery: Voxel[] = [
   v([0, -0.5, 0], [96, 1, 96], "#edce88"),
-  v([0, 0.01, 28], [2, 0.03, 14], "#fff0b7"),
+  v([0, 0.01, 23], [2, 0.03, 22], "#fff0b7"),
   v([0, 0.015, -33], [19, 0.04, 14], "#e5bb71"),
 ];
 for (const [i, w] of [...mazeWalls, ...templeWalls].entries()) {
@@ -112,7 +113,7 @@ for (let i = 0; i < 22; i++) {
     v([x, 0.8 + 1, z], [3.3, 0.6, 3.3], "#f5d698"),
   );
 }
-for (let i = 0; i < 49; i++) {
+for (let i = 0; i < mazeCellCount; i++) {
   const [x, , z] = cellPosition(i);
   scenery.push(
     v([x, 0.016, z], [1.5, 0.025, 1.5], i % 3 === 0 ? "#f6dfab" : "#e3be79"),
@@ -121,7 +122,7 @@ for (let i = 0; i < 49; i++) {
 for (let i = 0; i < 8; i++) {
   scenery.push(
     v(
-      [0, 0.035, 22 + i * 1.65],
+      [0, 0.035, 13 + i * 2.8],
       [1.5, 0.04, 0.8],
       i % 2 ? "#ead6a4" : "#d7bd82",
     ),
@@ -329,7 +330,7 @@ export function World(props: WorldProps) {
       rb.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
     clearInput();
-    latest.current.onNotice("石头守卫碰到你了，回到安全旗再试一次。");
+    latest.current.onNotice("骷髅碰到你了，回到安全旗再试一次。");
   }
   function guide() {
     if (!camel.current) return;
@@ -343,7 +344,7 @@ export function World(props: WorldProps) {
       c = cellAt(p.x, p.z),
       start = c < 0 ? level.maze.entrance : c;
     const path = route(start, target.cell).slice(0, 5).map(cellPosition);
-    guidePath.current = c < 0 ? [[0, 0, 27], [0, 0, 24], ...path] : path;
+    guidePath.current = c < 0 ? [[0, 0, p.z], ...path] : path;
     guideIndex.current = 0;
     latest.current.onNotice(
       `阿沙带你走一小段，朝${target.name}的方向出发。靠近它就会继续走。`,
@@ -458,11 +459,11 @@ export function World(props: WorldProps) {
       guardTime.current += dt;
       guards.current.forEach((g, i) => {
         if (!g) return;
-        const homeX = i < 2 ? -33 : 33,
-          homeZ = -12 - (i % 2) * 18,
+        const [homeX, , homeZ] = level.skeletons[i],
           dist = Math.hypot(p.x - g.position.x, p.z - g.position.z);
-        // Guards remain in the outer dunes, with a clear safe route along x=25.
-        const chase = dist < 6 && Math.abs(p.x) > 29;
+        // Patrols stay in the dunes, clear of the maze, the temple and the footpath at x=25.
+        const chase =
+          dist < 5 && Math.abs(p.x - homeX) < 3 && Math.abs(p.z - homeZ) < 5;
         const target = new Vector3(
           chase ? p.x : homeX + Math.sin(guardTime.current * 0.65 + i) * 2,
           0,
@@ -646,15 +647,15 @@ export function World(props: WorldProps) {
           />
         </group>
       ))}
-      {[0, 1, 2, 3].map((i) => (
+      {level.skeletons.map((position, i) => (
         <group
           key={i}
           ref={(g) => {
             guards.current[i] = g;
           }}
-          position={[i < 2 ? -33 : 33, 0, -12 - (i % 2) * 18]}
+          position={position as Point}
         >
-          <GuardModel />
+          <SkeletonModel />
         </group>
       ))}
       <RigidBody

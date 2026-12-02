@@ -1,3 +1,4 @@
+import { monsterVoxels } from "../game/monsterModel";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Group, MathUtils } from "three";
@@ -98,20 +99,9 @@ export function DesertAnimal({
     </group>
   );
 }
-const guardParts = [
-  v([0, 0.8, 0], [0.65, 1, 0.5], "#af8c63"),
-  v([0, 1.6, 0], [0.8, 0.6, 0.65], "#d7b484"),
-  v([-0.18, 1.62, -0.34], [0.12, 0.08, 0.04], "#42b7c8"),
-  v([0.18, 1.62, -0.34], [0.12, 0.08, 0.04], "#42b7c8"),
-  v([0, 1.38, -0.35], [0.23, 0.035, 0.03], "#8d6649"),
-  v([-0.48, 0.9, 0], [0.24, 0.8, 0.3], "#b7976c"),
-  v([0.48, 0.9, 0], [0.24, 0.8, 0.3], "#b7976c"),
-  v([-0.2, 0.2, 0], [0.28, 0.4, 0.4], "#8d7456"),
-  v([0.2, 0.2, 0], [0.28, 0.4, 0.4], "#8d7456"),
-  v([0, 1.95, 0], [0.34, 0.12, 0.32], "#2f8390"),
-];
-export function GuardModel() {
-  return <VoxelMesh parts={guardParts} />;
+const skeletonParts = monsterVoxels(1);
+export function SkeletonModel() {
+  return <VoxelMesh parts={skeletonParts} />;
 }
 const base = [
   v([0, 0.38, 0], [1.6, 0.76, 1.1], "#946030"),

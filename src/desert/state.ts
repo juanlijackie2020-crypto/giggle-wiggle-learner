@@ -8,7 +8,7 @@ import {
   type QuestionSet,
 } from "../game/questions";
 import type { QuestionProgress } from "../game/state";
-import { level } from "./maze";
+import { level, mazeCellCount } from "./maze";
 export { rules };
 export const GOLD_REWARD = level.reward.id;
 export const desertTasks = [
@@ -40,6 +40,7 @@ export type DesertProgress = {
   gate: boolean;
   checkpoint: number;
   visited: number[];
+  mazeLayout: number;
   explored: number[];
   questionSet: QuestionSet;
   difficulty: Difficulty;
@@ -69,6 +70,7 @@ export const initialDesert = (seed = randomSeed()): DesertProgress => ({
   gate: false,
   checkpoint: 0,
   visited: [0],
+  mazeLayout: 2,
   explored: [],
   questionSet: generateQuestions(seed, "standard", [], 0, rules),
   difficulty: "standard",
@@ -132,7 +134,7 @@ export function desertTransition(
     case "explore":
       return Number.isInteger(a.cell) &&
         a.cell >= 0 &&
-        a.cell < 49 &&
+        a.cell < mazeCellCount &&
         !s.explored.includes(a.cell)
         ? { ...s, explored: [...s.explored, a.cell] }
         : s;
@@ -352,7 +354,8 @@ export function parseDesert(value: unknown): DesertProgress {
     },
     checkpoint: visited.includes(x.checkpoint ?? -1) ? x.checkpoint! : 0,
     visited,
-    explored: ints(x.explored, 49),
+    // Cell IDs describe different locations in the original 7×7 layout.
+    explored: x.mazeLayout === e.mazeLayout ? ints(x.explored, mazeCellCount) : [],
     task: desertTasks.some((t) => t.id === x.task) ? x.task! : null,
     steps,
     badges: ids(

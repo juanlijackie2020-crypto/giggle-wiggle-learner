@@ -371,9 +371,11 @@ test("blocked browser storage warns without preventing play", async ({
   await start(page);
   await expect(page.getByRole("alert")).toContainText("浏览器无法保存进度");
   await page.keyboard.down("w");
-  await page.waitForTimeout(500);
-  await page.keyboard.up("w");
-  await expect.poll(async () => (await position(page)).z).toBeLessThan(13.5);
+  try {
+    await expect.poll(async () => (await position(page)).z).toBeLessThan(13.5);
+  } finally {
+    await page.keyboard.up("w");
+  }
 });
 
 test("V3.1 real bundled dialogue playback, captions, mute, pause and saved controls", async ({
@@ -638,6 +640,10 @@ test("V3.1 exploration flags are real spatial interactions and persist", async (
   page,
 }) => {
   await start(page);
+  // Keep the full route within the test budget on software-rendered browsers.
+  await page.getByRole("button", { name: "暂停游戏", exact: true }).click();
+  await page.getByRole("button", { name: "开启低画质（更流畅）", exact: true }).click();
+  await page.getByRole("button", { name: "继续游戏 →", exact: true }).click();
   await page.getByRole("button", { name: "选择任务", exact: true }).click();
   await page
     .locator(".quest-grid article")

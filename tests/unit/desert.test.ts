@@ -19,6 +19,7 @@ import {
   neighbors,
   route,
   mazeWalls,
+  mazeCellCount,
   templeWalls,
   gateWall,
   looseWall,
@@ -45,20 +46,23 @@ const complete = () => {
   return desertTransition(s, { type: "claim" });
 };
 describe("Desert maze and physical contract", () => {
-  it("all 49 cells reachable, ≥6 junctions, ≥3 dead ends, ≥2 independent cycles", () => {
-    for (let i = 0; i < 49; i++) expect(route(3, i).at(-1)).toBe(i);
+  it("all 16 cells reachable, ≥6 junctions, ≥3 dead ends, ≥2 independent cycles", () => {
+    expect(level.maze.columns).toBe(4);
+    expect(level.maze.rows).toBe(4);
+    for (let i = 0; i < mazeCellCount; i++)
+      expect(route(level.maze.entrance, i).at(-1)).toBe(i);
     expect(
-      Array.from({ length: 49 }, (_, i) => neighbors(i).length).filter(
+      Array.from({ length: mazeCellCount }, (_, i) => neighbors(i).length).filter(
         (n) => n >= 3,
       ).length,
     ).toBeGreaterThanOrEqual(6);
     expect(
-      Array.from({ length: 49 }, (_, i) => neighbors(i).length).filter(
+      Array.from({ length: mazeCellCount }, (_, i) => neighbors(i).length).filter(
         (n) => n === 1,
       ).length,
     ).toBeGreaterThanOrEqual(3);
-    expect(level.maze.edges.length - 49 + 1).toBeGreaterThanOrEqual(2);
-    for (let c = 0; c < 49; c++)
+    expect(level.maze.edges.length - mazeCellCount + 1).toBeGreaterThanOrEqual(2);
+    for (let c = 0; c < mazeCellCount; c++)
       if (
         neighbors(c).length === 1 &&
         c !== level.maze.entrance &&
@@ -84,7 +88,7 @@ describe("Desert maze and physical contract", () => {
       expect(clearLine(cellPosition(a), cellPosition(b), mazeWalls)).toBe(true);
     for (const a of level.tablets)
       for (const b of level.tablets)
-        if (a.id !== b.id) expect(route(3, a.cell)).not.toContain(b.cell);
+        if (a.id !== b.id) expect(route(level.maze.entrance, a.cell)).not.toContain(b.cell);
   });
   it("loose sandstone blocks its branch; gate and all temple sides physically enclose chest", () => {
     expect(
@@ -100,6 +104,22 @@ describe("Desert maze and physical contract", () => {
   });
 });
 describe("Desert questions, migration and rewards", () => {
+  it("migrates only the old maze exploration and preserves all other desert progress", () => {
+    const current = {
+      ...complete(),
+      checkpoint: 2,
+      visited: [0, 1, 2],
+      scarf: false,
+      explored: [1, 15],
+    };
+    const { mazeLayout, ...old } = current;
+    expect(parseDesert({ ...old, explored: [1, 15, 48] })).toEqual({
+      ...current,
+      explored: [],
+    });
+    expect(parseDesert({ ...current, explored: [1, 15, 16, 48] })).toEqual(current);
+    expect(desertTransition(current, { type: "explore", cell: 16 })).toBe(current);
+  });
   for (const difficulty of ["warmup", "standard", "challenge"] as const)
     it(`${difficulty}: 50 seeded rounds respect range, operations, carry and adjacent exclusion`, () => {
       let previous: string[] = [];

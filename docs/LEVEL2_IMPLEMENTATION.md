@@ -2,7 +2,11 @@
 
 开发授权：2026-11-08；交付整理：2026-11-11。用户明确要求“开始第二关开发”。第一关沿用已通过 UAT 的 V3.2 体验；第三至六关未实现。
 
-## 已实现范围
+## 4 × 4 迷宫修订
+
+迷宫现有 16 格、17 条通道、6 个岔路口、4 个死路和 2 个独立回环。三只骷髅在外围巡逻，开放的南北通道与东侧脚印路线可以绕开它们。保留蓝旗检查点编号、石板和奖励 ID。旧 7 × 7 存档只重置地图探索记录。独立的沙漠背景音乐随关卡暂停或静音停止。
+
+## V3.3 原型历史记录
 
 - 独立加载的 96 × 96 沙漠地图：绿洲营地、沙丘外圈、7 × 7 砂岩迷宫、北方中庭、可进入的神殿与宝箱。
 - 固定 JSON 迷宫图：49 个连通区域，51 条通道，8 个真实岔路口，4 个死路，3 个独立回环。三块石板位于不同终端支路。地图只显示已探索区域。
@@ -67,6 +71,6 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test --grep 'des
 
 ## 试玩与截图
 
-沿用 PR #1 的 Netlify 预览：[直接选择第二关](https://deploy-preview-1--wordwood.netlify.app/?level=2)。更新代码后需等待 Netlify 构建新提交；以页面出现第二关入口为准。部署地址的 HTTPS 真机表现仍需家庭 UAT。
+沿用 PR #1 的 Netlify 预览：[直接选择第二关](https://deploy-preview-1--wordwood.netlify.app/?level=2)。更新代码后需等待 Netlify 构建新提交；以第二关探索地图显示「/16」为准。部署地址的 HTTPS 真机表现仍需家庭 UAT。
 
 [绿洲](images/desert-v33-oasis.png) · [迷宫](images/desert-v33-maze.png) · [数学提示](images/desert-v33-math.png) · [神殿开箱](images/desert-v33-temple.png) · [手机竖屏](images/desert-v33-mobile.png) · [手机横屏](images/desert-v33-landscape.png)

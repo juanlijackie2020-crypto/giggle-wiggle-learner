@@ -4,7 +4,11 @@ const level = JSON.parse(
   readFileSync(new URL("../../src/data/level2.json", import.meta.url)),
 );
 const key = "qianqian-forest-v1";
-const cellPosition = (c) => [(c % 7) * 6 - 18, 18 - Math.floor(c / 7) * 6];
+const { columns, rows, cellSize, entrance, exit } = level.maze;
+const cellPosition = (c) => [
+  (c % columns - entrance % columns) * cellSize,
+  ((rows - 1) / 2 - Math.floor(c / columns)) * cellSize,
+];
 function route(a, b) {
   const q = [[a]],
     seen = new Set([a]);
@@ -33,18 +37,21 @@ const position = (page) =>
   }));
 async function start(page, url = "/?level=2") {
   await page.goto(url);
-  if (
-    await page.getByRole("button", { name: "家长 UAT：直接体验第二关" }).count()
-  ) {
-    await page
-      .getByRole("button", { name: "家长 UAT：直接体验第二关" })
-      .click();
-    await page
-      .getByRole("button", { name: "我是家长，进入第二关测试" })
-      .click();
-  } else if (await page.getByRole("dialog", { name: "选择冒险关卡" }).count())
-    await page.getByRole("button", { name: /第二关 · 沙漠神殿/ }).click();
-  await page.getByRole("button", { name: "进入沙漠冒险 →" }).click();
+  const picker = page.getByRole("dialog", { name: "选择冒险关卡" });
+  const welcome = page.getByRole("dialog", { name: "下一站，沙漠神殿！" });
+  await expect(picker.or(welcome).first()).toBeVisible();
+  if (await picker.isVisible()) {
+    const parentEntry = picker.getByRole("button", {
+      name: "家长 UAT：直接体验第二关",
+    });
+    if (await parentEntry.isVisible()) {
+      await parentEntry.click();
+      await page.getByRole("button", { name: "我是家长，进入第二关测试" }).click();
+    } else {
+      await picker.getByRole("button", { name: /第二关 · 沙漠神殿/ }).click();
+    }
+  }
+  await welcome.getByRole("button", { name: "进入沙漠冒险 →" }).click();
   await expect(page.getByTestId("desert-world")).toHaveAttribute(
     "data-grounded",
     "true",
@@ -86,8 +93,8 @@ async function travel(page, from, to) {
       [a, b].sort((a, b) => a - b).join() === level.looseEdge.join() &&
       !(await saved(page)).desert.broken
     ) {
-      const dx = (q[0] - p[0]) / 6,
-        dz = (q[1] - p[1]) / 6;
+      const dx = (q[0] - p[0]) / cellSize,
+        dz = (q[1] - p[1]) / cellSize;
       await walk(page, p[0] + dx * 1.5, p[1] + dz * 1.5, 0.2);
       await expect(page.getByTestId("desert-world")).toHaveAttribute(
         "data-near",
@@ -110,13 +117,18 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
   page.on("pageerror", (e) => errors.push(e.message));
   await start(page);
   expect((await saved(page)).everCompleted).toBe(false);
+  const music = page.locator('audio[src$="oasis-loop.mp3"]');
+  await expect.poll(() => music.evaluate((audio) => audio.currentTime)).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "暂停游戏" }).click();
+  await expect.poll(() => music.evaluate((audio) => audio.paused)).toBe(true);
+  await close(page);
   await page.getByRole("button", { name: "自定义角色" }).click();
   await page.getByRole("button", { name: "兔耳连帽装", exact: true }).click();
   await page
     .getByRole("button", { name: "衣服颜色 #f59bc1", exact: true })
     .click();
   await close(page);
-  await page.screenshot({ path: "docs/images/desert-v33-oasis.png" });
+  await page.screenshot({ path: "test-results/desert-small-oasis.png" });
   await page.getByRole("button", { name: "暂停游戏" }).click();
   await page.getByRole("checkbox", { name: "省电画质" }).check();
   await close(page);
@@ -129,9 +141,9 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
     "data-grounded",
     "true",
   );
-  await walk(page, 0, 24);
-  await walk(page, 0, 18);
-  let cell = 3;
+  await walk(page, 0, level.checkpoints[1][2]);
+  await walk(page, ...cellPosition(entrance));
+  let cell = entrance;
   for (const t of level.tablets) {
     await travel(page, cell, t.cell);
     cell = t.cell;
@@ -145,8 +157,8 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
       .toBe(true);
     console.log("collected", t.id, await position(page));
   }
-  await page.screenshot({ path: "docs/images/desert-v33-maze.png" });
-  await travel(page, cell, 45);
+  await page.screenshot({ path: "test-results/desert-small-maze.png" });
+  await travel(page, cell, exit);
   await walk(page, 0, -24.3, 0.15);
   await expect(page.getByTestId("desert-world")).toHaveAttribute(
     "data-near",
@@ -169,7 +181,7 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
   await page.getByRole("button", { name: String(wrong), exact: true }).click();
   await expect(page.locator(".number-blocks")).toHaveCount(2);
   expect((await saved(page)).desert.stats[first.id].hintCount).toBe(2);
-  await page.screenshot({ path: "docs/images/desert-v33-math.png" });
+  await page.screenshot({ path: "test-results/desert-small-math.png" });
   await page.reload();
   await page
     .getByRole("button", { name: "第二关 · 沙漠神殿大迷宫", exact: false })
@@ -196,7 +208,7 @@ test("second level: real maze route, pickaxe, three tablets, retries, chest and 
     .poll(async () => (await saved(page)).desert.claims)
     .toEqual(["level-2:gold-key:v1"]);
   await page.waitForTimeout(2000);
-  await page.screenshot({ path: "docs/images/desert-v33-temple.png" });
+  await page.screenshot({ path: "test-results/desert-small-temple.png" });
   await page.keyboard.press("b");
   await expect(page.getByTestId("item-gold-key")).toHaveText("1");
   await close(page);
@@ -309,6 +321,7 @@ test("gate collision, animal speech, guide, optional steps, map and cross-tab pa
   await expect(
     page.getByRole("dialog", { name: "我的迷宫探险图" }),
   ).toBeVisible();
+  await expect(page.getByRole("dialog").getByText(/已走 \d+\/16/)).toBeVisible();
   await close(page);
   const other = await context.newPage();
   await other.goto("/");
@@ -353,7 +366,7 @@ test("touch movement, jump, camera, responsive bag, and GitHub Pages subpath ass
     .toBeLessThan(before.z - 0.5);
   await page.getByRole("button", { name: "跳跃", exact: true }).tap();
   await expect.poll(async () => (await position(page)).y).toBeGreaterThan(0.9);
-  await page.screenshot({ path: "docs/images/desert-v33-mobile.png" });
+  await page.screenshot({ path: "test-results/desert-small-mobile.png" });
   await page.getByRole("button", { name: "打开背包" }).tap();
   await expect(page.getByRole("button", { name: "神殿石板 ×0" })).toBeVisible();
   await page.getByRole("button", { name: "收藏", exact: true }).tap();
@@ -383,7 +396,7 @@ test("touch movement, jump, camera, responsive bag, and GitHub Pages subpath ass
     page.getByRole("button", { name: "互动", exact: true }),
   ).toBeInViewport();
   await expect(page.getByTestId("joystick")).toBeInViewport();
-  await page.screenshot({ path: "docs/images/desert-v33-landscape.png" });
+  await page.screenshot({ path: "test-results/desert-small-landscape.png" });
   const response = await page.request.get(
     "http://127.0.0.1:4174/giggle-wiggle-learner/audio/desert/camel-hello.mp3",
   );

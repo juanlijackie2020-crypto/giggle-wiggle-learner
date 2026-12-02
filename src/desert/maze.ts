@@ -1,15 +1,20 @@
 import level from "../data/level2.json";
 export { level };
 export type Point = [number, number, number];
+const { columns, rows, cellSize, entrance, exit } = level.maze;
+export const mazeCellCount = columns * rows;
+// Align the entrance and exit with the path from the oasis to the temple.
+const left = -(entrance % columns + 0.5) * cellSize;
+const front = rows * cellSize / 2;
 export const cellPosition = (cell: number): Point => [
-  (cell % 7) * 6 - 18,
+  left + (cell % columns + 0.5) * cellSize,
   0,
-  18 - Math.floor(cell / 7) * 6,
+  front - (Math.floor(cell / columns) + 0.5) * cellSize,
 ];
 export const cellAt = (x: number, z: number) => {
-  const c = Math.floor((x + 21) / 6),
-    r = Math.floor((21 - z) / 6);
-  return c >= 0 && c < 7 && r >= 0 && r < 7 ? r * 7 + c : -1;
+  const c = Math.floor((x - left) / cellSize);
+  const r = Math.floor((front - z) / cellSize);
+  return c >= 0 && c < columns && r >= 0 && r < rows ? r * columns + c : -1;
 };
 export const neighbors = (cell: number) =>
   level.maze.edges
@@ -31,31 +36,37 @@ export function route(from: number, to: number): number[] {
   return [];
 }
 export type Wall = { p: Point; s: Point };
+const horizontalWall: Point = [cellSize + 0.6, 3.4, 0.6];
+const verticalWall: Point = [0.6, 3.4, cellSize + 0.6];
 export const edgeWall = (a: number, b: number): Wall => {
   const p = cellPosition(a),
     q = cellPosition(b);
   return {
     p: [(p[0] + q[0]) / 2, 1.7, (p[2] + q[2]) / 2],
-    s: a % 7 === b % 7 ? [6.6, 3.4, 0.6] : [0.6, 3.4, 6.6],
+    s: a % columns === b % columns ? horizontalWall : verticalWall,
   };
 };
 const connected = (a: number, b: number) => neighbors(a).includes(b);
 export const mazeWalls: Wall[] = [];
-for (let c = 0; c < 49; c++) {
-  if (c % 7 < 6 && !connected(c, c + 1)) mazeWalls.push(edgeWall(c, c + 1));
-  if (c < 42 && !connected(c, c + 7)) mazeWalls.push(edgeWall(c, c + 7));
+for (let c = 0; c < mazeCellCount; c++) {
+  if (c % columns < columns - 1 && !connected(c, c + 1))
+    mazeWalls.push(edgeWall(c, c + 1));
+  if (c + columns < mazeCellCount && !connected(c, c + columns))
+    mazeWalls.push(edgeWall(c, c + columns));
 }
-for (let i = 0; i < 7; i++) {
-  const v = -18 + i * 6;
+for (let row = 0; row < rows; row++) {
+  const [, , z] = cellPosition(row * columns);
   mazeWalls.push(
-    { p: [-21, 1.7, v], s: [0.6, 3.4, 6.6] },
-    { p: [21, 1.7, v], s: [0.6, 3.4, 6.6] },
+    { p: [left, 1.7, z], s: verticalWall },
+    { p: [left + columns * cellSize, 1.7, z], s: verticalWall },
   );
-  if (i !== 3)
-    mazeWalls.push(
-      { p: [v, 1.7, 21], s: [6.6, 3.4, 0.6] },
-      { p: [v, 1.7, -21], s: [6.6, 3.4, 0.6] },
-    );
+}
+for (let col = 0; col < columns; col++) {
+  const [x] = cellPosition(col);
+  if (col !== entrance % columns)
+    mazeWalls.push({ p: [x, 1.7, front], s: horizontalWall });
+  if (col !== exit % columns)
+    mazeWalls.push({ p: [x, 1.7, -front], s: horizontalWall });
 }
 export const looseWall = edgeWall(level.looseEdge[0], level.looseEdge[1]);
 export const templeWalls: Wall[] = [

@@ -21,7 +21,7 @@ import {
   type Action,
 } from "../game/state";
 import type { Difficulty } from "../game/questions";
-import { level, cellPosition, cellAt, route } from "./maze";
+import { level, cellPosition, mazeCellCount } from "./maze";
 import { rules, desertTasks, GOLD_REWARD, type DesertAction } from "./state";
 import type { DesertStatus, DesertController } from "./World";
 import lines from "../data/desert-dialogue.json";
@@ -88,7 +88,13 @@ function MazeMap({
   large?: boolean;
 }) {
   const d = save.desert;
-  const point = (x: number, z: number) => [(x + 24) * 3, (z + 24) * 3];
+  const [left, , front] = cellPosition(0);
+  const scale = 116 / (level.maze.columns * level.maze.cellSize);
+  const tileSize = level.maze.cellSize * scale - 1;
+  const point = (x: number, z: number) => [
+    14 + (x - left + level.maze.cellSize / 2) * scale,
+    130 + (z - front - level.maze.cellSize / 2) * scale,
+  ];
   return (
     <div className={large ? "desert-map large" : "desert-map"}>
       <svg
@@ -103,10 +109,10 @@ function MazeMap({
           return (
             <rect
               key={c}
-              x={p[0] - 8.5}
-              y={p[1] - 8.5}
-              width="17"
-              height="17"
+              x={p[0] - tileSize / 2}
+              y={p[1] - tileSize / 2}
+              width={tileSize}
+              height={tileSize}
               fill="#e4c787"
             />
           );
@@ -155,7 +161,7 @@ function MazeMap({
           strokeWidth="1.5"
         />
       </svg>
-      <small>白点是你 · 北方 ↑ · 已走 {d.explored.length}/49</small>
+      <small>白点是你 · 北方 ↑ · 已走 {d.explored.length}/{mazeCellCount}</small>
     </div>
   );
 }
@@ -203,11 +209,20 @@ export default function DesertApp({
     [caption, setCaption] = useState(""),
     [audioError, setAudioError] = useState(false),
     [opening, setOpening] = useState(false);
+  const music = useRef<HTMLAudioElement>(null);
   const controller = useRef<DesertController | null>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     rewardTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const paused =
     !started || panel !== "none" || hidden || externalPaused || !!error;
+  useEffect(() => {
+    const track = music.current;
+    if (!track) return;
+    track.volume = save.effectsVolume * 0.18;
+    if (paused || save.muted) track.pause();
+    else void track.play().catch(() => {});
+    return () => track.pause();
+  }, [paused, save.muted, save.effectsVolume]);
   const latest = useRef({ save, status, panel, paused });
   latest.current = { save, status, panel, paused };
   const send = (action: DesertAction) => dispatch({ type: "desert", action });
@@ -461,6 +476,12 @@ export default function DesertApp({
   };
   return (
     <main className="game-shell desert-shell">
+      <audio
+        ref={music}
+        src={`${import.meta.env.BASE_URL}audio/desert/oasis-loop.mp3`}
+        preload="none"
+        loop
+      />
       <div
         className="viewport"
         data-testid="desert-world"
@@ -1112,11 +1133,10 @@ export default function DesertApp({
             手机：左侧摇杆移动，右侧按钮跳跃、互动、挥镐。拖动画面空白处转镜头。
           </p>
           <p>
-            沙漠共 96 × 96 格；迷宫内有 49
-            个区域、真实岔路和回环。到蓝旗旁会记录新的安全点，收集品不会因返回安全点而丢失。
+            沙漠共 96 × 96 格；迷宫为 4 × 4，共 {mazeCellCount} 格，包含真实岔路和回环。到蓝旗旁会记录新的安全点，收集品不会因返回安全点而丢失。
           </p>
           <p>
-            向骆驼问路或请它带路。护目镜和围巾只改变外观，不影响难度。石头守卫只在外围巡逻，可以绕开。
+            向骆驼问路或请它带路。护目镜和围巾只改变外观，不影响难度。三只骷髅在外围巡逻，可以绕开。
           </p>
           <button className="primary" onClick={() => setPanel("none")}>
             我知道了，出发！
