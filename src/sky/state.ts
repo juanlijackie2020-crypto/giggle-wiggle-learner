@@ -1,3 +1,4 @@
+import { cloudLandmarks, type CloudId } from "./garden";
 export const BRIDGE_COUNT = 3;
 export const RAINBOW_QUANTITY = 8;
 export const questions = [
@@ -25,13 +26,16 @@ export type SkyProgress = {
   checkpoint: number;
   answered: number;
   claimed: boolean;
+  clouds: CloudId[];
 };
 export const initialSky: SkyProgress = {
   checkpoint: 0,
   answered: 0,
   claimed: false,
+  clouds: [],
 };
 export type SkyAction =
+  | { type: "discover"; id: CloudId }
   | { type: "land"; island: number }
   | { type: "answer"; index: number; value: string }
   | { type: "claim" }
@@ -47,7 +51,11 @@ export function parseSky(value: unknown): SkyProgress {
       ? savedCheckpoint
       : 0;
   const answered = x?.answered ?? 0;
+  const clouds = Array.isArray(x?.clouds) ? x.clouds : [];
   return {
+    clouds: cloudLandmarks
+      .map(({ id }) => id)
+      .filter((id) => clouds.includes(id)),
     checkpoint,
     answered:
       checkpoint === BRIDGE_COUNT &&
@@ -62,6 +70,15 @@ export function parseSky(value: unknown): SkyProgress {
 
 export function skyTransition(s: SkyProgress, action: SkyAction): SkyProgress {
   switch (action.type) {
+    case "discover":
+      return s.clouds.includes(action.id)
+        ? s
+        : {
+            ...s,
+            clouds: cloudLandmarks
+              .map(({ id }) => id)
+              .filter((id) => id === action.id || s.clouds.includes(id)),
+          };
     case "land":
       return action.island === s.checkpoint + 1 && action.island <= BRIDGE_COUNT
         ? { ...s, checkpoint: action.island }
@@ -77,6 +94,6 @@ export function skyTransition(s: SkyProgress, action: SkyAction): SkyProgress {
         ? { ...s, claimed: true }
         : s;
     case "restart":
-      return { ...initialSky, claimed: s.claimed };
+      return { ...initialSky, claimed: s.claimed, clouds: s.clouds };
   }
 }

@@ -50,7 +50,27 @@ for (const [index, x] of [5.65, 8.2].entries()) {
     color: colors[index],
   });
 }
-export const platforms = [...islands, ...tiles];
+export const gardenZ = -ISLAND_SPACING;
+export const platforms: Platform[] = [
+  ...islands,
+  ...tiles,
+  {
+    id: "garden-path",
+    x: 5.3,
+    z: gardenZ,
+    width: 1.8,
+    depth: 2,
+    color: "#f7e0ac",
+  },
+  {
+    id: "cloud-garden",
+    x: 10,
+    z: gardenZ,
+    width: 8,
+    depth: 6,
+    color: "#a9dea4",
+  },
+];
 
 export function tileRemaining(started: number | undefined, now: number) {
   return started === undefined

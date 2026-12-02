@@ -1,3 +1,4 @@
+import { cloudLandmarks, gardenBadge } from "./sky/garden";
 import { RAINBOW_QUANTITY } from "./sky/state";
 import { desertTasks, GOLD_REWARD } from "./desert/state";
 import { useState, lazy, Suspense } from "react";
@@ -185,6 +186,12 @@ export default function Inventory({
       name: "彩虹方块",
       count: RAINBOW_QUANTITY,
       desc: "第三关宝箱的永久奖励，重玩保留。",
+    }] : []),
+    ...(save.sky.clouds.length === cloudLandmarks.length ? [{
+      id: "sky-cloud-garden",
+      name: gardenBadge,
+      count: 1,
+      desc: "在天空岛的云端花园发现三种云形后永久获得。",
     }] : []),
     ...tasks
       .filter((t) => save.tasks.badges.includes(t.id))

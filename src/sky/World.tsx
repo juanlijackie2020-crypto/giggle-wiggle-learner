@@ -1,3 +1,4 @@
+import { cloudLandmarks, type CloudId } from "./garden";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
@@ -9,6 +10,7 @@ import type { Save } from "../game/state";
 import {
   ISLAND_SPACING,
   platforms,
+  gardenZ,
   PlayClock,
   supportAt,
   tileRemaining,
@@ -20,10 +22,11 @@ type Props = {
   paused: boolean;
   onLand: (island: number) => void;
   onFall: () => void;
+  onDiscover: (id: CloudId) => void;
   status: HTMLDivElement | null;
 };
 
-function World({ save, paused, onLand, onFall, status }: Props) {
+function World({ save, paused, onLand, onFall, onDiscover, status }: Props) {
   const avatar = useRef<Group>(null);
   const checkpoint = useRef(save.sky.checkpoint);
   const player = useRef({
@@ -36,6 +39,7 @@ function World({ save, paused, onLand, onFall, status }: Props) {
   const starts = useRef(new Map<string, number>());
   const clock = useRef(new PlayClock());
   const countdown = useRef("");
+  const discovered = useRef(new Set(save.sky.clouds));
   const chestOpen = save.sky.claimed && save.sky.answered === questions.length;
   const [digits, setDigits] = useState<Record<string, number>>({});
 
@@ -104,6 +108,17 @@ function World({ save, paused, onLand, onFall, status }: Props) {
           clearInput();
           onFall();
           break;
+        }
+      }
+      if (p.grounded && checkpoint.current >= 1) {
+        const cloud = cloudLandmarks.find(
+          ({ id, x, z }) =>
+            !discovered.current.has(id) &&
+            Math.hypot(p.x - x, p.z - (gardenZ + z)) < 0.85,
+        );
+        if (cloud) {
+          discovered.current.add(cloud.id);
+          onDiscover(cloud.id);
         }
       }
       if (avatar.current && (dx || dz))
@@ -194,6 +209,42 @@ function World({ save, paused, onLand, onFall, status }: Props) {
             )}
           </group>
         ))}
+      {cloudLandmarks.map((cloud) => (
+        <group key={cloud.id} position={[cloud.x, 0, gardenZ + cloud.z]}>
+          <mesh position={[0, 0.04, 0]}>
+            <boxGeometry args={[0.95, 0.08, 0.95]} />
+            <meshStandardMaterial
+              color={save.sky.clouds.includes(cloud.id) ? "#519496" : "#f7f1dc"}
+            />
+          </mesh>
+          {cloud.shape.flatMap((row, y) =>
+            Array.from(
+              row,
+              (pixel, x) =>
+                pixel === "1" && (
+                  <mesh
+                    key={`${x}-${y}`}
+                    position={[(x - 2) * 0.23, 1.8 - y * 0.23, 0]}
+                  >
+                    <boxGeometry args={[0.23, 0.23, 0.32]} />
+                    <meshStandardMaterial color={cloud.color} />
+                  </mesh>
+                ),
+            ),
+          )}
+          <Html
+            center
+            position={[0, 2.15, 0]}
+            zIndexRange={[4, 1]}
+            style={{ pointerEvents: "none" }}
+          >
+            <span className="sky-cloud-label">
+              {save.sky.clouds.includes(cloud.id) ? "✓ " : ""}
+              {cloud.name}
+            </span>
+          </Html>
+        </group>
+      ))}
       {Array.from({ length: 14 }, (_, i) => (
         <mesh
           key={i}

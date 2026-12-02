@@ -1,3 +1,4 @@
+import { cloudLandmarks, gardenBadge, type CloudId } from "./garden";
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { GameBoundary, Joystick } from "../GameUI";
 import Inventory from "../Inventory";
@@ -54,6 +55,7 @@ export default function SkyApp({
   const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const [hidden, setHidden] = useState(document.hidden);
   const [mount, setMount] = useState(0);
+  const [lastCloud, setLastCloud] = useState<CloudId | null>(null);
   const [falls, setFalls] = useState(0);
   const [hint, setHint] = useState(false);
   const [error, setError] = useState(false);
@@ -101,6 +103,7 @@ export default function SkyApp({
   const restart = () => {
     dispatch({ type: "sky", action: { type: "restart" } });
     setFalls(0);
+    setLastCloud(null);
     setHint(false);
     setMount((key) => key + 1);
     resume();
@@ -131,6 +134,11 @@ export default function SkyApp({
                 setFalls(0);
                 playTone("collect", save.muted);
               }}
+              onDiscover={(id) => {
+                dispatch({ type: "sky", action: { type: "discover", id } });
+                setLastCloud(id);
+                playTone("collect", save.muted);
+              }}
               onFall={() => setFalls((count) => count + 1)}
             />
           </Suspense>
@@ -153,6 +161,19 @@ export default function SkyApp({
             ? "你到达宝箱岛啦！"
             : "沿彩虹跳到下一面蓝旗。"}
         </p>
+        {sky.checkpoint === 1 && <p>右侧石路通往云端花园。</p>}
+        {sky.checkpoint >= 1 && (
+          <p>
+            云形探索 {sky.clouds.length} / {cloudLandmarks.length}
+          </p>
+        )}
+        {lastCloud && (
+          <p role="status">
+            {sky.clouds.length === cloudLandmarks.length
+              ? `获得「${gardenBadge}」徽章！`
+              : `发现${cloudLandmarks.find(({ id }) => id === lastCloud)?.name}！`}
+          </p>
+        )}
         {falls > 0 && (
           <p role="status">回到安全岛了，桥块已恢复。靠近边缘再跳。</p>
         )}

@@ -90,3 +90,24 @@ describe("sky bridge", () => {
     });
   });
 });
+
+it("connects the garden by permanent ground without advancing a checkpoint", () => {
+  const starts = new Map<string, number>();
+  for (let x = 0; x <= 13; x += 0.25)
+    expect(supportAt(x, -15, starts, 60_000)).toBeDefined();
+  const first = skyTransition(initialSky, { type: "land", island: 1 });
+  const found = skyTransition(first, { type: "discover", id: "heart" });
+  expect(found.checkpoint).toBe(1);
+  expect(skyTransition(found, { type: "discover", id: "heart" })).toBe(found);
+  expect(skyTransition(found, { type: "claim" })).toBe(found);
+  expect(skyTransition(found, { type: "restart" }).clouds).toEqual(["heart"]);
+  expect(parseSky({ clouds: ["unknown", "heart", "heart"] }).clouds).toEqual([
+    "heart",
+  ]);
+  expect(
+    mergePermanent(
+      { ...initialSave(), sky: first },
+      { ...initialSave(), sky: found },
+    ).sky,
+  ).toEqual(found);
+});

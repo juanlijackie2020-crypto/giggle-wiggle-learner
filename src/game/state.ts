@@ -514,7 +514,11 @@ export function mergePermanent(s: Save, other: Save): Save {
     everCompleted: s.everCompleted || other.everCompleted,
     desertAccess: s.desertAccess || other.desertAccess,
     skyAccess: s.skyAccess || other.skyAccess,
-    sky: { ...s.sky, claimed: s.sky.claimed || other.sky.claimed },
+    sky: parseSky({
+      ...s.sky,
+      claimed: s.sky.claimed || other.sky.claimed,
+      clouds: [...s.sky.clouds, ...other.sky.clouds],
+    }),
     mined: union(s.mined, other.mined),
     tasks: { ...s.tasks, badges: union(s.tasks.badges, other.tasks.badges) },
     desert: {
