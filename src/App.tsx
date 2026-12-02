@@ -32,6 +32,7 @@ import "./style.css";
 import { LearningReport } from "./LearningReport";
 import { playTone, setAudioMuted, setEffectsVolume } from "./game/sound";
 const AvatarPreview = lazy(() => import("./AvatarPreview"));
+const SkyApp = lazy(() => import("./sky/SkyApp"));
 const DesertApp = lazy(() => import("./desert/DesertApp"));
 const GameCanvas = lazy(() => import("./game/GameCanvas"));
 function Map({ status, save }: { status: Status; save: Save }) {
@@ -1261,11 +1262,11 @@ export default function App() {
     }
   });
   const [levels, setLevels] = useState(
-      () => new URLSearchParams(location.search).get("level") === "2",
+      () => ["2", "3"].includes(new URLSearchParams(location.search).get("level") ?? ""),
     ),
     [storageError, setStorageError] = useState(false),
     [conflict, setConflict] = useState(false),
-    [parentEntry, setParentEntry] = useState(false);
+    [parentEntry, setParentEntry] = useState<2 | 3 | null>(null);
   const dispatch = (a: Action) => setSave((s) => transition(s, a));
   useEffect(() => {
     if (conflict) return;
@@ -1302,14 +1303,14 @@ export default function App() {
     setEffectsVolume(save.effectsVolume);
     voiceVolume(save.voiceVolume);
   }, [save.muted, save.effectsVolume, save.voiceVolume]);
-  const choose = (level: 1 | 2, parentUAT = false) => {
+  const choose = (level: Save["activeLevel"], parentUAT = false) => {
     clearInput();
     stopVoice();
     input.yaw = 0;
     input.pitch = level === 2 ? 0.4 : 0.48;
     dispatch({ type: "level", level, parentUAT });
     setLevels(false);
-    setParentEntry(false);
+    setParentEntry(null);
   };
   return (
     <>
@@ -1321,6 +1322,11 @@ export default function App() {
           externalPaused={levels || conflict}
           storageError={storageError}
         />
+      ) : save.activeLevel === 3 ? (
+        <Suspense fallback={<Loading rendererReady={false} />}>
+          <SkyApp save={save} dispatch={dispatch} onLevels={() => setLevels(true)}
+            externalPaused={levels || conflict} storageError={storageError} />
+        </Suspense>
       ) : (
         <Suspense fallback={<Loading rendererReady={false} />}>
           <DesertApp
@@ -1350,10 +1356,10 @@ export default function App() {
             {!save.everCompleted && !save.desertAccess && (
               <>
                 <p>第二关正常入口在第一关通关后解锁。</p>
-                <button onClick={() => setParentEntry(true)}>
+                <button onClick={() => setParentEntry(2)}>
                   家长 UAT：直接体验第二关
                 </button>
-                {parentEntry && (
+                {parentEntry === 2 && (
                   <div>
                     <p>
                       这是家长测试入口。不会把第一关标记为通关，也不会代领第一关奖励。
@@ -1365,7 +1371,22 @@ export default function App() {
                 )}
               </>
             )}
-            <p>第三至六关仍为设计稿，本次没有开放。</p>
+            <button disabled={!save.desert.claims.length && !save.skyAccess} onClick={() => choose(3)}>
+              ☁ 第三关 · 天空方块岛{save.sky.claimed ? " ✓ 已通关" : ""}
+            </button>
+            {!save.desert.claims.length && !save.skyAccess && (
+              <>
+                <p>通关第二关后解锁天空方块岛。</p>
+                <button onClick={() => setParentEntry(3)}>家长 UAT：直接体验第三关</button>
+                {parentEntry === 3 && (
+                  <div>
+                    <p>进入第三关试玩保留森林和沙漠的原有进度。</p>
+                    <button onClick={() => choose(3, true)}>我是家长，进入第三关测试</button>
+                  </div>
+                )}
+              </>
+            )}
+            <p>第四至六关仍为设计稿。</p>
             <button onClick={() => setLevels(false)}>返回当前关卡</button>
           </section>
         </div>

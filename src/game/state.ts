@@ -1,3 +1,4 @@
+import { initialSky, parseSky, skyTransition, type SkyAction, type SkyProgress } from "../sky/state";
 import {
   initialDesert,
   parseDesert,
@@ -79,7 +80,9 @@ export const emptyProgress = (): QuestionProgress => ({
 export const REWARD_ID = level.reward.id;
 export type Save = {
   version: 3;
-  activeLevel: 1 | 2;
+  activeLevel: 1 | 2 | 3;
+  skyAccess: boolean;
+  sky: SkyProgress;
   desertAccess: boolean;
   desert: DesertProgress;
   equipment: { pickaxe: boolean; backpack: boolean };
@@ -120,6 +123,8 @@ const legacyShirts = ["#e49c49", "#528e95", "#b57eae", "#74945a", "#607cc2"];
 export const initialSave = (seed = randomSeed()): Save => ({
   version: 3,
   activeLevel: 1,
+  skyAccess: false,
+  sky: initialSky,
   desertAccess: false,
   desert: initialDesert(seed),
   equipment: { pickaxe: true, backpack: true },
@@ -147,7 +152,8 @@ export const initialSave = (seed = randomSeed()): Save => ({
 export const readyForChest = (s: Save) =>
   s.wood.length === 3 && s.amber.length === 5;
 export type Action =
-  | { type: "level"; level: 1 | 2; parentUAT?: boolean }
+  | { type: "level"; level: 1 | 2 | 3; parentUAT?: boolean }
+  | { type: "sky"; action: SkyAction }
   | { type: "desert"; action: DesertAction }
   | { type: "equip"; item: "pickaxe" | "backpack" }
   | { type: "mine"; id: string }
@@ -166,6 +172,14 @@ export type Action =
   | { type: "task-step"; task: string; step: string }
   | { type: "parkour-reset" };
 export function transition(s: Save, a: Action): Save {
+  if (a.type === "sky") {
+    const sky = skyTransition(s.sky, a.action);
+    return sky === s.sky ? s : { ...s, sky };
+  }
+  if (a.type === "level" && a.level === 3)
+    return s.desert.claims.length || s.skyAccess || a.parentUAT
+      ? { ...s, activeLevel: 3, skyAccess: s.skyAccess || a.parentUAT === true }
+      : s;
   if (a.type === "level")
     return a.level === 1 || s.everCompleted || s.desertAccess || a.parentUAT
       ? {
@@ -409,11 +423,15 @@ export function parseSave(raw: string | null): Save {
         ? x.appearance.outfit
         : empty.appearance.outfit,
     };
+    const desert = parseDesert(x.desert);
     return {
       ...empty,
-      desert: parseDesert(x.desert),
+      desert,
+      sky: parseSky(x.sky),
+      skyAccess: x.skyAccess === true,
       desertAccess: x.desertAccess === true,
       activeLevel:
+        x.activeLevel === 3 && (desert.claims.length || x.skyAccess === true) ? 3 :
         x.activeLevel === 2 && (claimed || x.desertAccess === true) ? 2 : 1,
       equipment: {
         pickaxe: x.equipment?.pickaxe !== false,
@@ -495,6 +513,8 @@ export function mergePermanent(s: Save, other: Save): Save {
     woodBlocks: claims.includes(REWARD_ID) ? 10 : 0,
     everCompleted: s.everCompleted || other.everCompleted,
     desertAccess: s.desertAccess || other.desertAccess,
+    skyAccess: s.skyAccess || other.skyAccess,
+    sky: { ...s.sky, claimed: s.sky.claimed || other.sky.claimed },
     mined: union(s.mined, other.mined),
     tasks: { ...s.tasks, badges: union(s.tasks.badges, other.tasks.badges) },
     desert: {

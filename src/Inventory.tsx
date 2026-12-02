@@ -1,3 +1,4 @@
+import { RAINBOW_QUANTITY } from "./sky/state";
 import { desertTasks, GOLD_REWARD } from "./desert/state";
 import { useState, lazy, Suspense } from "react";
 import type { Save, Action } from "./game/state";
@@ -39,6 +40,11 @@ export function ItemIcon({ kind }: { kind: string }) {
           <path d="M21 26v17M43 26v17" stroke="#67462c" strokeWidth="5" />
           <path d="M18 34h6v5h-6zM40 34h6v5h-6z" fill="#ffe59c" />
           <path d="M21 46h22v8H21z" fill="#c99750" />
+        </g>
+      ) : kind === "rainbow-blocks" ? (
+        <g>
+          <rect x="10" y="12" width="44" height="42" rx="8" fill="#604ca4" />
+          {["#ff8195", "#ffcb68", "#7ee1aa", "#a9a0ff"].map((color, i) => <rect key={color} x={14 + i * 9} y="17" width="9" height="31" fill={color} />)}
         </g>
       ) : kind === "gold-key" ? (
         <g fill="#e5b537" stroke="#a87421" strokeWidth="3">
@@ -174,6 +180,12 @@ export default function Inventory({
             })),
         ]
       : []),
+    ...(save.sky.claimed ? [{
+      id: "rainbow-blocks",
+      name: "彩虹方块",
+      count: RAINBOW_QUANTITY,
+      desc: "第三关宝箱的永久奖励，重玩保留。",
+    }] : []),
     ...tasks
       .filter((t) => save.tasks.badges.includes(t.id))
       .map((t) => ({
@@ -188,7 +200,7 @@ export default function Inventory({
       ? "equipment"
       : ["wood", "amber", "tablets"].includes(id)
         ? "tasks"
-        : ["blocks", "quartz", "desert-quartz"].includes(id)
+        : ["blocks", "quartz", "desert-quartz", "rainbow-blocks"].includes(id)
           ? "materials"
           : "collections";
   const filtered = items.filter(
