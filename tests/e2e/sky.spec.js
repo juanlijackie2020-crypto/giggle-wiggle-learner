@@ -63,6 +63,19 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
   page,
 }) => {
   const world = await start(page);
+  const music = page.locator('audio[src$="rainbow-hop.mp3"]');
+  await expect
+    .poll(() => music.evaluate((audio) => audio.currentTime))
+    .toBeGreaterThan(0);
+  await page.getByRole("button", { name: "暂停", exact: true }).click();
+  await expect.poll(() => music.evaluate((audio) => audio.paused)).toBe(true);
+  await page.getByRole("checkbox", { name: "静音" }).check();
+  await page.getByRole("button", { name: "继续过桥" }).click();
+  await expect.poll(() => music.evaluate((audio) => audio.paused)).toBe(true);
+  await page.getByRole("button", { name: "暂停", exact: true }).click();
+  await page.getByRole("checkbox", { name: "静音" }).uncheck();
+  await page.getByRole("button", { name: "继续过桥" }).click();
+  await expect.poll(() => music.evaluate((audio) => audio.paused)).toBe(false);
   await page.getByRole("button", { name: "任务", exact: true }).click();
   await page.getByRole("button", { name: "追踪云晶采集" }).click();
   await expect(page.getByText("下一处：起点岛左侧。")).toBeVisible();
@@ -89,7 +102,11 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
   await page.waitForTimeout(3200);
   await expect(timer).toHaveText(digit);
   await page.getByRole("button", { name: "继续过桥" }).click();
-  await expect(timer).toHaveCount(0, { timeout: 5000 });
+  await expect(timer).toHaveText("2");
+  await expect(world).toHaveAttribute("data-tile", "bridge-0-0");
+  await goNorth(page, world, -6.13, true);
+  await expect(world).toHaveAttribute("data-tile", "bridge-0-1");
+  await expect(timer).toHaveCount(0, { timeout: 6000 });
   await expect(page.getByText(/回到安全岛了/)).toBeVisible();
   await expect(world).toHaveAttribute("data-checkpoint", "0");
 

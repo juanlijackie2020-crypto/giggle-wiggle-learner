@@ -12,6 +12,7 @@ import {
   ISLAND_SPACING,
   platforms,
   gardenZ,
+  canJump,
   PlayClock,
   supportAt,
   tileRemaining,
@@ -53,6 +54,8 @@ function World({
   const starts = useRef(new Map<string, number>());
   const clock = useRef(new PlayClock());
   const countdown = useRef("");
+  const jumpRequestedAt = useRef(-Infinity);
+  const supportedAt = useRef(0);
   const oreNearby = useRef<CloudOreId | null>(null);
   const [swing, setSwing] = useState(0);
   const discovered = useRef(new Set(save.sky.clouds));
@@ -60,7 +63,10 @@ function World({
   const [digits, setDigits] = useState<Record<string, number>>({});
 
   useLayoutEffect(() => {
-    if (paused) clock.current.pause();
+    if (paused) {
+      clock.current.pause();
+      jumpRequestedAt.current = -Infinity;
+    }
   }, [paused]);
 
   useFrame(({ camera }, delta) => {
@@ -75,13 +81,17 @@ function World({
       const dx = input.x + axis(["KeyD", "ArrowRight"], ["KeyA", "ArrowLeft"]);
       const dz = input.z + axis(["KeyS", "ArrowDown"], ["KeyW", "ArrowUp"]);
       const speed = 4.4 / Math.max(1, Math.hypot(dx, dz));
-      const held = supportAt(p.x, p.z, starts.current, now);
-      if (p.grounded && p.y === 0 && held && input.jump) p.vy = 6.3;
+      if (input.jump) jumpRequestedAt.current = now;
       input.jump = false;
       const frame = Math.min(delta, 0.067);
       const steps = Math.max(1, Math.ceil(frame * 120));
       const dt = frame / steps;
       for (let step = 0; step < steps; step++) {
+        if (canJump(now, jumpRequestedAt.current, supportedAt.current)) {
+          p.vy = 6.3;
+          jumpRequestedAt.current = -Infinity;
+          supportedAt.current = -Infinity;
+        }
         const previousY = p.y;
         p.x += dx * speed * dt;
         p.z += dz * speed * dt;
@@ -95,6 +105,7 @@ function World({
         if (support) {
           p.y = 0;
           p.vy = 0;
+          supportedAt.current = now;
           if (
             support.segment !== undefined &&
             !starts.current.has(support.id)
@@ -122,6 +133,8 @@ function World({
             grounded: true,
           });
           clearInput();
+          jumpRequestedAt.current = -Infinity;
+          supportedAt.current = now;
           onFall();
           break;
         }

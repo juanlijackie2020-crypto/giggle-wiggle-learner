@@ -1,6 +1,14 @@
+import { TILE_LIFETIME } from "./bridge";
 import { cloudOres, type CloudOreId } from "./materials";
 import { cloudLandmarks, gardenBadge, type CloudId } from "./garden";
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { GameBoundary, Joystick } from "../GameUI";
 import Inventory from "../Inventory";
 import { clearInput, input } from "../game/input";
@@ -65,6 +73,15 @@ export default function SkyApp({
   const [hint, setHint] = useState(false);
   const [error, setError] = useState(false);
   const paused = externalPaused || hidden || panel !== "play" || error;
+  const music = useRef<HTMLAudioElement>(null);
+  useEffect(() => {
+    const track = music.current;
+    if (!track) return;
+    track.volume = save.effectsVolume * 0.26;
+    if (paused || save.muted) track.pause();
+    else void track.play().catch(() => {});
+    return () => track.pause();
+  }, [paused, save.muted, save.effectsVolume]);
   const sky = save.sky;
   const question = questions[sky.answered];
   const nextOre = cloudOres.find(({ id }) => !sky.mined.includes(id));
@@ -114,7 +131,11 @@ export default function SkyApp({
     };
   }, [paused]);
 
-  const resume = () => setPanel("play");
+  const resume = () => {
+    if (!save.muted && !document.hidden && !externalPaused)
+      void music.current?.play().catch(() => {});
+    setPanel("play");
+  };
   const restart = () => {
     dispatch({ type: "sky", action: { type: "restart" } });
     setFalls(0);
@@ -128,6 +149,12 @@ export default function SkyApp({
 
   return (
     <main className="sky-app">
+      <audio
+        ref={music}
+        src={`${import.meta.env.BASE_URL}audio/sky/rainbow-hop.mp3`}
+        preload="none"
+        loop
+      />
       <div
         ref={setStatus}
         className="sky-world"
@@ -274,8 +301,8 @@ export default function SkyApp({
         (panel === "welcome" ? (
           <Dialog title="欢迎来到天空方块岛">
             <p>
-              踩到彩虹方块后，3
-              秒就会消失。右侧两块方块可以先练习，蓝旗是安全点。
+              踩到彩虹方块后，{TILE_LIFETIME / 1000}{" "}
+              秒才会消失。右侧两块方块可以先练习，蓝旗是安全点。白色云海在桥下，跳跃时请瞄准彩色方块。
             </p>
             <p>
               方向键或 WASD
@@ -291,6 +318,16 @@ export default function SkyApp({
               继续过桥
             </button>{" "}
             <button onClick={restart}>重新挑战第三关</button>
+            <p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={save.muted}
+                  onChange={() => dispatch({ type: "mute" })}
+                />{" "}
+                静音
+              </label>
+            </p>
           </Dialog>
         ) : panel === "tasks" ? (
           <Dialog title="天空岛任务">

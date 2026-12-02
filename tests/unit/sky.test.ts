@@ -7,6 +7,7 @@ import {
 } from "../../src/game/state";
 import {
   PlayClock,
+  canJump,
   supportAt,
   tileRemaining,
   tiles,
@@ -19,20 +20,28 @@ import {
 } from "../../src/sky/state";
 
 describe("sky bridge", () => {
-  it("expires independently and removes collision at exactly 3000 active milliseconds", () => {
+  it("expires independently and removes collision at exactly 5000 active milliseconds", () => {
     const [first, second] = tiles;
     const starts = new Map([
       [first.id, 0],
       [second.id, 1000],
     ]);
     expect(
-      [0, 999, 1000, 1999, 2000, 2999, 3000].map((t) =>
+      [0, 999, 1000, 3000, 3999, 4000, 4999, 5000].map((t) =>
         Math.ceil(tileRemaining(0, t) / 1000),
       ),
-    ).toEqual([3, 3, 2, 2, 1, 1, 0]);
-    expect(supportAt(first.x, first.z, starts, 2999)).toBe(first);
-    expect(supportAt(first.x, first.z, starts, 3000)).toBeUndefined();
-    expect(supportAt(second.x, second.z, starts, 3000)).toBe(second);
+    ).toEqual([5, 5, 4, 2, 2, 1, 1, 0]);
+    expect(supportAt(first.x, first.z, starts, 4999)).toBe(first);
+    expect(supportAt(first.x, first.z, starts, 5000)).toBeUndefined();
+    expect(supportAt(second.x, second.z, starts, 5000)).toBe(second);
+  });
+
+  it("accepts a recently buffered jump or a jump just after leaving support", () => {
+    expect(canJump(1200, 1050, 1200)).toBe(true);
+    expect(canJump(1200, 1200, 1050)).toBe(true);
+    expect(canJump(1200, 1049, 1200)).toBe(false);
+    expect(canJump(1200, 1200, 1049)).toBe(false);
+    expect(canJump(1200, 1200, -Infinity)).toBe(false);
   });
 
   it("does not count the time between pause and resume", () => {

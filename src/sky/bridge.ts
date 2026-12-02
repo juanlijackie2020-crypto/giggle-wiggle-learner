@@ -1,7 +1,11 @@
 import { ISLAND_SPACING } from "./materials";
 import { BRIDGE_COUNT } from "./state";
 
-export const TILE_LIFETIME = 3000;
+export const TILE_LIFETIME = 5000;
+export const JUMP_GRACE = 150;
+export function canJump(now: number, requestedAt: number, supportedAt: number) {
+  return now - requestedAt <= JUMP_GRACE && now - supportedAt <= JUMP_GRACE;
+}
 export { ISLAND_SPACING } from "./materials";
 export type Platform = {
   id: string;
@@ -35,7 +39,7 @@ export const tiles: Platform[] = Array.from(
       x: 0,
       z: -segment * ISLAND_SPACING - distance,
       width: 2.4,
-      depth: 1.65,
+      depth: 1.95,
       segment,
       color: colors[index],
     })),
@@ -45,7 +49,7 @@ for (const [index, x] of [5.65, 8.2].entries()) {
     id: `practice-${index}`,
     x,
     z: 0,
-    width: 1.65,
+    width: 1.95,
     depth: 2.4,
     segment: -1,
     color: colors[index],
