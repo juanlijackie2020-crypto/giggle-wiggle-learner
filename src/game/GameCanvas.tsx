@@ -46,7 +46,7 @@ export default function GameCanvas({
       ]}
       camera={{ fov: 52, near: 0.1, far: 145, position: [0, 8, 23] }}
       gl={{
-        antialias: false,
+        antialias: !props.save.lowQuality,
         powerPreference: "high-performance",
         alpha: false,
       }}

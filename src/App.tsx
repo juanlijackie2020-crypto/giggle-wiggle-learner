@@ -29,6 +29,9 @@ import { Dialogue } from "./Dialogue";
 import { TaskBoard } from "./TaskBoard";
 import { stopVoice, playVoice, voiceVolume } from "./game/dialogueAudio";
 import "./style.css";
+import "./polish.css";
+import { useLevelMusic, MusicSetting } from "./LevelMusic";
+import { WorldPostcard } from "./WorldPostcard";
 import { LearningReport } from "./LearningReport";
 import { playTone, setAudioMuted, setEffectsVolume } from "./game/sound";
 const AvatarPreview = lazy(() => import("./AvatarPreview"));
@@ -188,6 +191,7 @@ function ForestApp({
   live.current = { save, status, panel, started: started && !externalPaused };
   const paused =
     !started || panel !== "none" || hidden || !!error || externalPaused;
+  const music = useLevelMusic("audio/forest/meadow-dance.mp3", paused, save);
   function notify(message: string) {
     setNotice(message);
     clearTimeout(noticeTimer.current);
@@ -464,7 +468,8 @@ function ForestApp({
     ? (save.questionStats[q.id] ?? emptyProgress())
     : emptyProgress();
   return (
-    <main className="game-shell">
+    <main className="game-shell forest-shell">
+      {music.element}
       <div
         className="viewport"
         data-testid="world"
@@ -752,11 +757,12 @@ function ForestApp({
       )}
       {!started && !error && (
         <section className="welcome">
+          <div className="welcome-medallion" aria-hidden="true">✦</div>
           <div className="chapter-tag">CHAPTER 01 / THE AMBER WOODS</div>
           <h1>
-            一片森林。
+            小小探险家，
             <br />
-            一场属于你的<span>方块冒险。</span>
+            <span>大大的冒险！</span>
           </h1>
           <p>
             穿过溪流，遇见小动物，寻找闪闪发光的琥珀。
@@ -787,6 +793,7 @@ function ForestApp({
           </button>
         </section>
       )}
+      {!started && !error && <div className="welcome-postcard"><WorldPostcard level={1} /><span>森林琥珀保卫战</span><small>你的第一站 · 找到闪亮的宝藏</small></div>}
       {opening && (
         <div className="celebration" role="status">
           <span>✦</span>
@@ -904,6 +911,7 @@ function ForestApp({
                     重新开始第一关
                   </button>
                 </div>
+                <MusicSetting save={save} dispatch={dispatch} />
                 <div className="audio-settings">
                   <label>
                     对白音量{" "}
@@ -1078,6 +1086,7 @@ function ForestApp({
                   className="primary"
                   disabled={!ready}
                   onClick={() => {
+                    music.begin();
                     setStarted(true);
                     setPanel("none");
                     notify("欢迎来到森林！先寻找 3 块木头。");
@@ -1303,6 +1312,15 @@ export default function App() {
     setEffectsVolume(save.effectsVolume);
     voiceVolume(save.voiceVolume);
   }, [save.muted, save.effectsVolume, save.voiceVolume]);
+  useEffect(() => {
+    const click = (event: MouseEvent) => {
+      const button = event.target instanceof Element ? event.target.closest("button") : null;
+      if (!button || button.disabled || document.hidden || /静音|开启音效/.test(button.getAttribute("aria-label") || button.textContent || "")) return;
+      playTone("tap", save.muted);
+    };
+    document.addEventListener("click", click);
+    return () => document.removeEventListener("click", click);
+  }, [save.muted]);
   const choose = (level: Save["activeLevel"], parentUAT = false) => {
     clearInput();
     stopVoice();
@@ -1340,19 +1358,31 @@ export default function App() {
       )}
       {levels && (
         <div className="level-selection">
-          <section role="dialog" aria-modal="true" aria-label="选择冒险关卡">
+          <section className="adventure-atlas" role="dialog" aria-modal="true" aria-label="选择冒险关卡">
+            <span className="atlas-eyebrow">QIANQIAN’S LITTLE BIG ADVENTURE</span>
             <h2>下一站去哪里？</h2>
-            <p>外观、工具和永久收藏跨关保留，各关任务分别存档。</p>
-            <button onClick={() => choose(1)}>
-              🌳 第一关 · 森林琥珀保卫战{save.everCompleted ? " ✓ 已通关" : ""}
+            <p>带上好奇心，出发去发现！你的装扮和宝藏会一路相伴。</p>
+            <div className="atlas-worlds">
+            <button className="world-ticket ticket-forest" onClick={() => choose(1)}>
+              <WorldPostcard level={1} /><span className="ticket-number">01 / FOREST</span>
+              <strong>第一关 · 森林琥珀保卫战</strong><span>穿过森林，寻找闪亮的琥珀</span>
+              <b>{save.everCompleted ? "✓ 已通关 · 再去逛逛" : "开启森林冒险 →"}</b>
             </button>
-            <button
+            <button className="world-ticket ticket-desert"
               disabled={!save.everCompleted && !save.desertAccess}
               onClick={() => choose(2)}
             >
-              ☀ 第二关 · 沙漠神殿大迷宫
-              {save.desert.claims.length ? " ✓ 已通关" : ""}
+              <WorldPostcard level={2} /><span className="ticket-number">02 / DESERT</span>
+              <strong>第二关 · 沙漠神殿大迷宫</strong><span>跟着骆驼，解开神殿的秘密</span>
+              <b>{save.desert.claims.length ? "✓ 已通关 · 再去逛逛" : save.everCompleted || save.desertAccess ? "探索沙漠神殿 →" : "🔒 通关森林后开启"}</b>
             </button>
+            <button className="world-ticket ticket-sky" disabled={!save.desert.claims.length && !save.skyAccess} onClick={() => choose(3)}>
+              <WorldPostcard level={3} /><span className="ticket-number">03 / SKY</span>
+              <strong>第三关 · 天空方块岛</strong><span>跳上彩虹，在云朵间旅行</span>
+              <b>{save.sky.claimed ? "✓ 已通关 · 再去逛逛" : save.desert.claims.length || save.skyAccess ? "向天空出发 →" : "🔒 通关沙漠后开启"}</b>
+            </button>
+            </div>
+            <div className="atlas-parent-tools">
             {!save.everCompleted && !save.desertAccess && (
               <>
                 <p>第二关正常入口在第一关通关后解锁。</p>
@@ -1371,9 +1401,7 @@ export default function App() {
                 )}
               </>
             )}
-            <button disabled={!save.desert.claims.length && !save.skyAccess} onClick={() => choose(3)}>
-              ☁ 第三关 · 天空方块岛{save.sky.claimed ? " ✓ 已通关" : ""}
-            </button>
+
             {!save.desert.claims.length && !save.skyAccess && (
               <>
                 <p>通关第二关后解锁天空方块岛。</p>
@@ -1386,7 +1414,8 @@ export default function App() {
                 )}
               </>
             )}
-            <p>第四至六关仍为设计稿。</p>
+            </div>
+            <p className="atlas-footer">更多旅程正在酝酿 · 第四至六关尚未开放</p>
             <button onClick={() => setLevels(false)}>返回当前关卡</button>
           </section>
         </div>

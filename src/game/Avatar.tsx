@@ -1,6 +1,8 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import type { Group } from "three";
+import type { AvatarMotion } from "./motion";
+import { useReducedMotion } from "./useReducedMotion";
 import type { Appearance } from "./state";
 import { VoxelMesh, voxel as v } from "./VoxelMesh";
 type BoxProps = {
@@ -33,6 +35,7 @@ export function Pickaxe() {
 export function Avatar({
   appearance,
   walking = 0,
+  motion,
   pickaxe = true,
   backpack = true,
   swing = 0,
@@ -41,12 +44,17 @@ export function Avatar({
 }: {
   appearance: Appearance;
   walking?: number;
+  motion?: { current: AvatarMotion };
   pickaxe?: boolean;
   backpack?: boolean;
   swing?: number;
   paused?: boolean;
   desertGear?: boolean;
 }) {
+  const reduced = useReducedMotion();
+  const rig = useRef<Group>(null), leftArm = useRef<Group>(null);
+  const legs = useRef<(Group | null)[]>([]);
+  const gait = useRef({ phase: 0, speed: 0, airborne: false, landing: 0 });
   const arm = useRef<Group>(null),
     elapsed = useRef(1),
     previous = useRef(swing);
@@ -55,15 +63,25 @@ export function Avatar({
       previous.current = swing;
       elapsed.current = 0;
     }
-    if (!paused)
-      elapsed.current = Math.min(
-        1,
-        elapsed.current + Math.min(dt, 1 / 30) * 2.5,
-      );
-    if (arm.current)
-      arm.current.rotation.x =
-        walking +
-        (elapsed.current < 1 ? -Math.sin(elapsed.current * Math.PI) * 1.65 : 0);
+    if (paused) return;
+    dt = Math.min(dt, 1 / 30);
+    elapsed.current = Math.min(1, elapsed.current + dt * 2.5);
+    const g = gait.current, target = motion?.current;
+    g.speed += ((target?.speed ?? Math.abs(walking)) - g.speed) * (1 - Math.exp(-18 * dt));
+    g.phase += dt * 11;
+    if (g.airborne && !target?.airborne) g.landing = 0.24;
+    g.airborne = target?.airborne ?? false;
+    g.landing = Math.max(0, g.landing - dt);
+    const stride = g.airborne ? 0.18 : Math.sin(g.phase) * 0.52 * g.speed;
+    legs.current.forEach((leg, i) => { if (leg) leg.rotation.x = stride * (i ? 1 : -1); });
+    if (leftArm.current) leftArm.current.rotation.x = -stride;
+    if (arm.current) arm.current.rotation.x = stride + (elapsed.current < 1 ? -Math.sin(elapsed.current * Math.PI) * 1.65 : 0);
+    if (rig.current) {
+      const squash = reduced ? 0 : Math.sin(g.landing / 0.24 * Math.PI) * 0.11;
+      const stretch = !reduced && g.airborne ? 0.045 : 0;
+      rig.current.scale.set(1 + squash * 0.45 - stretch * 0.3, 1 - squash + stretch, 1 + squash * 0.45);
+      rig.current.position.y = -0.65 + (!reduced && !g.airborne ? Math.abs(Math.sin(g.phase)) * g.speed * 0.035 : 0);
+    }
   });
   const {
     skin,
@@ -194,18 +212,19 @@ export function Avatar({
     [shirt, skin, outfit, accent],
   );
   return (
-    <group position={[0, -0.65, 0]}>
+    <group ref={rig} position={[0, -0.65, 0]}>
       <VoxelMesh parts={body} />
       {[-1, 1].map((side) => (
         <group
           key={side}
+          ref={node => { legs.current[side === -1 ? 0 : 1] = node; }}
           position={[side * 0.16, 0.5, 0]}
-          rotation={[walking * side, 0, 0]}
+
         >
           <VoxelMesh parts={leg} />
         </group>
       ))}
-      <group position={[-0.41, 1, 0]} rotation={[-walking, 0, 0]}>
+      <group ref={leftArm} position={[-0.41, 1, 0]}>
         <VoxelMesh parts={sleeve} />
       </group>
       <group ref={arm} position={[0.41, 1, 0]}>

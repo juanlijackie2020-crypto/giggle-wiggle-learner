@@ -22,10 +22,10 @@ export function setAudioMuted(muted: boolean) {
   active.clear();
 }
 export function playTone(
-  kind: "collect" | "animal" | "reward" | "correct",
+  kind: "collect" | "animal" | "reward" | "correct" | "tap" | "jump",
   muted: boolean,
 ) {
-  if (muted || audioMuted) return;
+  if (muted || audioMuted || effectsVolume <= 0 || active.size > 18) return;
   try {
     context ??= new AudioContext();
     const ctx = context,
@@ -36,7 +36,7 @@ export function playTone(
         if (ctx.state !== "running" || audioMuted || request !== generation)
           return;
         const notes =
-          kind === "reward"
+          kind === "tap" ? [660] : kind === "jump" ? [330, 440] : kind === "reward"
             ? [523, 659, 784]
             : kind === "animal"
               ? [660, 880]
@@ -51,7 +51,7 @@ export function playTone(
           oscillator.frequency.value = hz;
           gain.gain.setValueAtTime(0, time);
           gain.gain.linearRampToValueAtTime(
-            Math.max(0.0001, 0.06 * effectsVolume),
+            Math.max(0.0001, (kind === "tap" ? 0.025 : 0.06) * effectsVolume),
             time + 0.015,
           );
           gain.gain.exponentialRampToValueAtTime(0.001, time + 0.15);

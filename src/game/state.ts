@@ -94,6 +94,7 @@ export type Save = {
   tasks: TaskProgress;
   voiceVolume: number;
   effectsVolume: number;
+  musicVolume: number;
   lowQuality: boolean;
   appearance: Appearance;
   wood: string[];
@@ -136,6 +137,7 @@ export const initialSave = (seed = randomSeed()): Save => ({
   tasks: emptyTasks(),
   voiceVolume: 0.8,
   effectsVolume: 0.65,
+  musicVolume: 0.22,
   lowQuality: false,
   appearance: { skin: skins[0], shirt: shirts[0], outfit: "explorer" },
   wood: [],
@@ -165,7 +167,7 @@ export type Action =
   | { type: "mute" }
   | { type: "restart"; seed?: number }
   | { type: "difficulty"; value: Difficulty }
-  | { type: "volume"; channel: "voiceVolume" | "effectsVolume"; value: number }
+  | { type: "volume"; channel: "voiceVolume" | "effectsVolume" | "musicVolume"; value: number }
   | { type: "quality" }
   | { type: "task-select"; id: string }
   | { type: "task-abandon" }
@@ -211,7 +213,7 @@ export function transition(s: Save, a: Action): Save {
       : s;
   if (a.type === "volume")
     return Number.isFinite(a.value)
-      ? { ...s, [a.channel]: Math.max(0, Math.min(1, a.value)) }
+      ? { ...s, [a.channel]: Math.max(0, Math.min(a.channel === "musicVolume" ? 0.6 : 1, a.value)) }
       : s;
   if (a.type === "quality") return { ...s, lowQuality: !s.lowQuality };
   if (a.type === "task-select")
@@ -458,6 +460,10 @@ export function parseSave(raw: string | null): Save {
         typeof x.effectsVolume === "number" && Number.isFinite(x.effectsVolume)
           ? Math.max(0, Math.min(1, x.effectsVolume))
           : 0.65,
+      musicVolume:
+        typeof x.musicVolume === "number" && Number.isFinite(x.musicVolume)
+          ? Math.max(0, Math.min(0.6, x.musicVolume))
+          : 0.22,
       lowQuality: x.lowQuality === true,
       tasks: {
         active: tasks.some((t) => t.id === x.tasks?.active)

@@ -1,0 +1,876 @@
+/* Shared original toy-adventure presentation. No external fonts or image requests. */
+/* World labels stay inside the canvas layer, below menus and controls. */
+body .sky-world {
+  isolation: isolate;
+  z-index: 0;
+}
+body .sky-header,
+body .sky-progress,
+body .sky-app .joystick,
+body .sky-jump,
+body .sky-mine,
+body .sky-mine-feedback {
+  z-index: 5;
+}
+body .sky-app .joystick {
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff9db;
+  border-radius: 50%;
+  background: #e8f4ffd9;
+  box-shadow: inset 0 2px 12px #54789720, 0 4px 0 #7099bb40;
+  user-select: none;
+}
+body .sky-app .joystick-cross {
+  color: #769bc37a;
+  font-size: 55px;
+  pointer-events: none;
+}
+body .sky-app .knob {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  left: 29px;
+  top: 29px;
+  border-radius: 50%;
+  background: #fff3ca;
+  border: 2px solid #bea36c;
+  box-shadow: 0 4px 10px #385c7926;
+  pointer-events: none;
+}
+body .sky-app .joystick small {
+  position: absolute;
+  bottom: -20px;
+  color: #294f73;
+  font-size: 12px;
+  text-shadow: 0 1px #fff;
+}
+body .sky-overlay .panel > button {
+  margin-top: 12px;
+}
+body .sky-overlay .panel > button:not(.primary) {
+  display: block;
+  width: 100%;
+  padding: 12px 18px;
+  border: 1px solid #b6cbbb;
+  border-radius: 14px;
+  color: #365d4b;
+  background: #edf4e7;
+  font-size: 16px;
+}
+body .sky-overlay .panel > label:not(.music-setting) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+}
+body .sky-overlay input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #2e8164;
+}
+:root {
+  --toy-ink: #243e47;
+  --toy-paper: #fffaf0;
+  --toy-green: #26745b;
+  --toy-gold: #ffd176;
+  --toy-shadow: #1d3b4830;
+}
+body {
+  color: var(--toy-ink);
+}
+button {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #176cba;
+  outline-offset: 4px;
+}
+.game-shell button:not(.pack-slot),
+.sky-app button {
+  min-height: 48px;
+}
+.game-shell .primary,
+.sky-app .primary {
+  color: #fffdf5;
+  background: linear-gradient(#398e6d, #287157);
+  border: 2px solid #21664e;
+  border-top-color: #75b59c;
+  border-radius: 18px;
+  box-shadow:
+    0 6px 0 #1b5141,
+    0 12px 20px #244a4520;
+  font-weight: 800;
+  font-size: 18px;
+  padding: 15px 22px;
+  letter-spacing: 0.5px;
+}
+.game-shell .primary:not(:disabled):hover,
+.sky-app .primary:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+  box-shadow:
+    0 8px 0 #1b5141,
+    0 15px 24px #244a4528;
+}
+.game-shell .primary:not(:disabled):active,
+.sky-app .primary:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #1b5141;
+}
+.game-shell .topbar {
+  top: max(16px, env(safe-area-inset-top));
+  left: 22px;
+  right: 22px;
+  gap: 12px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.game-shell .brand {
+  color: #22483b;
+  border: 1px solid #ffffffb0;
+  background: #fffaf0f0;
+  border-radius: 18px;
+  box-shadow: 0 5px 0 #244a4520;
+  padding: 10px 13px;
+  text-shadow: none;
+}
+.game-shell .brand-icon {
+  color: #fff;
+  background: #3c9574;
+  border: 2px solid #8ad0aa;
+  border-radius: 13px;
+}
+.game-shell .brand small {
+  color: #47665c;
+}
+.game-shell .header-actions button {
+  background: #fffaf0f5;
+  color: #2e4d43;
+  border: 1px solid #fff;
+  border-radius: 14px;
+  box-shadow: 0 4px 0 #244a4526;
+  min-width: 45px;
+}
+.header-actions button:not(:disabled):active,
+.sky-header button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #244a4526;
+}
+.game-shell .level-pill {
+  color: #254936;
+  background: #fffaf0e8;
+  border: 1px solid #fff;
+  box-shadow: 0 4px 0 #244a451c;
+}
+.game-shell .welcome {
+  top: 23%;
+  left: 6%;
+  width: 490px;
+  max-width: 46vw;
+  padding: 30px 34px;
+  border: 2px solid #fffef7;
+  border-radius: 28px;
+  background: #fffaf0f5;
+  box-shadow:
+    0 8px 0 #32715824,
+    0 24px 60px #204a442e;
+  animation: toy-arrive 420ms ease-out both;
+}
+.welcome-medallion {
+  position: absolute;
+  right: 26px;
+  top: -24px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  font-size: 34px;
+  color: #94622a;
+  border-radius: 20px;
+  border: 3px solid #fff6c3;
+  background: #ffd176;
+  box-shadow: 0 5px 0 #bc8b3b;
+  transform: rotate(10deg);
+}
+.game-shell .welcome h1 {
+  color: #244e41;
+  font-size: clamp(30px, 3.3vw, 48px);
+  line-height: 1.35;
+  letter-spacing: -1px;
+  margin: 22px 0 14px;
+}
+.game-shell .welcome h1 span {
+  color: #287b5c;
+  text-shadow: 0 3px #cbe6ca;
+}
+.game-shell .welcome p {
+  color: #4b6357;
+  font-size: 17px;
+  line-height: 1.8;
+}
+.game-shell .welcome-tags {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.game-shell .welcome-tags span {
+  font-size: 12px;
+  color: #42614d;
+  background: #e8f1dd;
+  border: 1px solid #cfddbe;
+  border-radius: 20px;
+  padding: 6px 9px;
+}
+.game-shell .chapter-tag {
+  color: #647b56;
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+.game-shell .welcome > small {
+  margin-top: 18px;
+  color: #5e6d5e;
+  font-size: 12px;
+}
+.welcome-postcard {
+  position: absolute;
+  right: 4%;
+  top: 24%;
+  width: min(41vw, 540px);
+  pointer-events: none;
+  text-align: center;
+  color: #214c40;
+}
+.welcome-postcard .world-postcard {
+  width: 100%;
+  filter: drop-shadow(0 15px 18px #25473925);
+}
+.welcome-postcard > span {
+  display: table;
+  margin: -12px auto 0;
+  padding: 12px 24px;
+  background: #fff6d9;
+  border: 3px solid #fffdf1;
+  border-radius: 18px;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 5px 0 #9c8756;
+  transform: rotate(-3deg);
+}
+.welcome-postcard > small {
+  display: table;
+  margin: 19px auto;
+  padding: 6px 14px;
+  background: #f7fff1e8;
+  border-radius: 20px;
+  font-size: 14px;
+}
+.postcard-island {
+  transform-origin: center;
+  animation: toy-float 5s ease-in-out infinite;
+}
+.postcard-clouds {
+  animation: cloud-drift 7s ease-in-out infinite alternate;
+}
+.world-postcard {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.chapter-postcard {
+  width: min(250px, 70%);
+  margin: -18px auto 5px;
+}
+.game-shell .mission-card,
+.desert-shell .desert-objective,
+body .sky-progress {
+  background: #fffaf0f2;
+  border: 2px solid #fffdf7;
+  box-shadow:
+    0 5px 0 #244a4524,
+    0 15px 30px #1e41451a;
+  border-radius: 22px;
+  color: #2b483f;
+}
+.game-shell .mission-card h1,
+.desert-shell .desert-objective h2 {
+  color: #274e40;
+}
+.game-shell .eyebrow {
+  color: #527057;
+}
+.game-shell .overlay,
+body .sky-overlay {
+  background: #193c5059;
+  backdrop-filter: blur(6px);
+}
+.game-shell .panel,
+body .sky-overlay .panel {
+  border: 2px solid #fffdf4;
+  border-radius: 26px;
+  background: #fffaf0;
+  box-shadow:
+    0 8px 0 #233f422e,
+    0 24px 70px #122f4d3b;
+  color: #32483d;
+  animation: toy-arrive 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.game-shell .panel h2,
+body .sky-overlay .panel h2 {
+  color: #2c5847;
+  text-shadow: none;
+}
+.game-shell .panel p,
+.game-shell .panel li,
+body .sky-overlay .panel p {
+  color: #405a50;
+  line-height: 1.7;
+}
+.game-shell .panel p,
+body .sky-overlay .panel p {
+  font-size: 18px;
+}
+.game-shell .avatar-preview {
+  border-radius: 22px;
+  border: 3px solid #fff;
+  box-shadow:
+    inset 0 0 0 2px #b8d9cd,
+    0 8px 20px #254a3f16;
+  overflow: hidden;
+}
+.game-shell .toast {
+  color: #254d3d;
+  background: #fff9e4;
+  border: 2px solid #fff;
+  border-radius: 18px;
+  box-shadow: 0 5px 0 #aa9556;
+  animation: toy-toast 260ms ease-out both;
+}
+.game-shell .celebration,
+.desert-shell .desert-celebration {
+  border: 3px solid #fff4b5;
+  color: #35543c;
+  background: #fff6d7;
+  box-shadow:
+    0 8px 0 #b98e48,
+    0 20px 60px #233d4033;
+  border-radius: 30px;
+}
+.celebration > span {
+  display: inline-block;
+  color: #dca832;
+  animation: star-pop 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+body .sky-header {
+  background: #fffaf0f5;
+  border: 2px solid white;
+  box-shadow: 0 5px 0 #4a6c9d30;
+  color: #2b4e6d;
+  border-radius: 20px;
+}
+body .sky-header button,
+body .sky-options button {
+  min-height: 48px;
+  padding: 10px 16px;
+  color: #2e5269;
+  background: #e3effb;
+  border-radius: 12px;
+  border: 1px solid #bdcfe3;
+  font-weight: 750;
+}
+body .sky-jump,
+body .sky-mine {
+  background: #fff4bd;
+  color: #594626;
+  border: 3px solid #fffdf2;
+  border-radius: 22px;
+  box-shadow: 0 6px 0 #bda05f;
+  font-size: 18px;
+  font-weight: 800;
+}
+body .sky-progress {
+  top: 100px;
+}
+.music-setting {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #eaf2e4;
+  color: #2e5844;
+}
+.music-setting > span {
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  font-weight: 800;
+}
+.music-setting > small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.music-setting input {
+  width: 100%;
+  min-height: 32px;
+  accent-color: #2e8164;
+}
+.music-retry {
+  position: absolute;
+  z-index: 24;
+  bottom: 175px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 70vw;
+  padding: 12px 18px;
+  color: #664319;
+  background: #fff2b7;
+  border: 2px solid #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 0 #bc9554;
+  font-size: 16px;
+}
+.level-selection {
+  background:
+    radial-gradient(ellipse at 12% 10%, #eaf8df, transparent 55%),
+    radial-gradient(ellipse at 90% 85%, #d3eafa, transparent 55%), #f8f6e9;
+  padding: 28px 20px;
+}
+.level-selection section.adventure-atlas {
+  width: min(1080px, 100%);
+  max-width: none;
+  max-height: calc(100dvh - 56px);
+  border: 0;
+  padding: 20px 26px;
+  border-radius: 28px;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+.adventure-atlas h2 {
+  color: #285547;
+  font-size: clamp(30px, 4vw, 44px);
+  margin: 12px 0;
+  letter-spacing: -1px;
+}
+.atlas-eyebrow {
+  display: inline-block;
+  background: #e1ecce;
+  color: #496740;
+  padding: 8px 15px;
+  border-radius: 24px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 2px;
+}
+.adventure-atlas > p {
+  color: #526a5d;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.atlas-worlds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 28px 0 22px;
+}
+.adventure-atlas button.world-ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 19px 22px;
+  margin: 0;
+  text-align: left;
+  border: 2px solid #fffef6;
+  border-radius: 25px;
+  color: #254c3c;
+  background: #e7f2d8;
+  box-shadow:
+    0 7px 0 #a9c69c,
+    0 14px 30px #24464012;
+}
+.adventure-atlas button.ticket-desert {
+  background: #fff0d3;
+  box-shadow:
+    0 7px 0 #ddbc80,
+    0 14px 30px #24464012;
+  color: #644820;
+}
+.adventure-atlas button.ticket-sky {
+  background: #e4edff;
+  box-shadow:
+    0 7px 0 #a5b9e0,
+    0 14px 30px #24464012;
+  color: #384f7b;
+}
+.world-ticket .world-postcard {
+  margin: -15px 0 4px;
+}
+.world-ticket .ticket-number {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 850;
+  opacity: 0.8;
+}
+.world-ticket strong {
+  font-size: 19px;
+  line-height: 1.5;
+  margin: 10px 0 7px;
+}
+.world-ticket > span:not(.ticket-number) {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.world-ticket b {
+  margin-top: 20px;
+  font-size: 14px;
+  background: #ffffffa8;
+  padding: 12px;
+  border-radius: 12px;
+}
+.adventure-atlas .world-ticket:disabled {
+  opacity: 1;
+  cursor: not-allowed;
+}
+.world-ticket:disabled b {
+  color: #52646a;
+  background: #ffffff70;
+}
+.adventure-atlas .world-ticket:not(:disabled):hover {
+  transform: translateY(-5px);
+  filter: none;
+}
+.adventure-atlas .world-ticket:not(:disabled):active {
+  transform: translateY(3px);
+}
+.atlas-parent-tools {
+  border-top: 1px solid #b5c7ad;
+  margin-top: 20px;
+  padding-top: 12px;
+}
+.atlas-parent-tools p {
+  display: none;
+}
+.atlas-parent-tools > button {
+  display: inline-flex;
+  width: auto;
+  margin: 5px;
+  min-height: 44px;
+  color: #506452;
+  background: #f8fcf0;
+  border: 1px solid #c4d4bd;
+  font-size: 13px;
+  padding: 10px 15px;
+  box-shadow: none;
+}
+.atlas-parent-tools > div {
+  border-radius: 14px;
+  background: #fffdf4;
+  padding: 12px;
+  margin: 8px;
+}
+.atlas-parent-tools > div p {
+  display: block;
+}
+.atlas-parent-tools > div button {
+  background: #2a795e;
+  color: #fff;
+  border-radius: 12px;
+  padding: 13px;
+}
+.adventure-atlas > button:last-child {
+  width: auto;
+  display: inline-flex;
+  margin: 0;
+  background: #fffdf5;
+  border: 1px solid #b0c4ac;
+  border-radius: 14px;
+  padding: 12px 24px;
+  min-height: 48px;
+  color: #365d4b;
+  font-size: 15px;
+  box-shadow: 0 3px 0 #b9c9b4;
+}
+.adventure-atlas .atlas-footer {
+  font-size: 12px;
+}
+@keyframes toy-arrive {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes toy-toast {
+  from {
+    opacity: 0;
+    margin-bottom: -9px;
+  }
+  to {
+    opacity: 1;
+    margin-bottom: 0;
+  }
+}
+@keyframes toy-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes cloud-drift {
+  from {
+    translate: -3px 0;
+  }
+  to {
+    translate: 4px 0;
+  }
+}
+@keyframes star-pop {
+  from {
+    scale: 0.3;
+    rotate: -30deg;
+  }
+  to {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@media (max-width: 1050px) {
+  .game-shell .welcome {
+    left: 4%;
+    max-width: 52vw;
+    padding: 26px;
+  }
+  .welcome-postcard {
+    right: 1%;
+    width: 40vw;
+    top: 30%;
+  }
+  .game-shell .level-pill {
+    display: none;
+  }
+  .game-shell .topbar {
+    left: 12px;
+    right: 12px;
+  }
+  .world-ticket strong {
+    font-size: 17px;
+  }
+}
+@media (max-width: 700px) {
+  .game-shell .topbar {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    padding: 0;
+    gap: 8px;
+  }
+  .game-shell .brand {
+    border-radius: 13px;
+    padding: 6px 9px;
+  }
+  .game-shell .header-actions {
+    gap: 5px;
+  }
+  .game-shell .header-actions button {
+    min-width: 44px;
+    padding: 8px;
+    min-height: 44px;
+  }
+  .game-shell .welcome {
+    top: 155px;
+    left: 5%;
+    width: 90%;
+    max-width: none;
+    padding: 23px;
+    max-height: calc(100svh - 175px);
+    overflow-y: auto;
+    border-radius: 23px;
+  }
+  .game-shell .welcome h1 {
+    font-size: 32px;
+    margin: 13px 0;
+  }
+  .game-shell .welcome p {
+    font-size: 16px;
+  }
+  .game-shell .welcome .chapter-tag {
+    font-size: 9px;
+  }
+  .welcome-medallion {
+    display: none;
+  }
+  .welcome-postcard {
+    display: none;
+  }
+  .game-shell .welcome-tags {
+    margin-bottom: 14px;
+  }
+  .game-shell .panel,
+  body .sky-overlay .panel {
+    padding: 23px 20px;
+    border-radius: 22px;
+  }
+  .level-selection {
+    padding: 15px 10px;
+  }
+  .level-selection section.adventure-atlas {
+    max-height: calc(100dvh - 30px);
+    padding: 12px 4px 18px;
+  }
+  .adventure-atlas > p {
+    font-size: 14px;
+  }
+  .atlas-worlds {
+    grid-template-columns: 1fr;
+    gap: 17px;
+    margin-top: 20px;
+  }
+  .adventure-atlas button.world-ticket {
+    display: grid;
+    grid-template-columns: 115px minmax(0, 1fr);
+    padding: 15px 12px;
+    column-gap: 12px;
+    border-radius: 21px;
+  }
+  .world-ticket .world-postcard {
+    grid-row: 1 / 5;
+    margin: auto;
+    align-self: center;
+  }
+  .world-ticket strong {
+    margin: 5px 0;
+    font-size: 16px;
+  }
+  .world-ticket > span:not(.ticket-number) {
+    font-size: 12px;
+  }
+  .world-ticket b {
+    margin-top: 8px;
+    padding: 8px;
+    font-size: 12px;
+  }
+  .world-ticket .ticket-number {
+    font-size: 9px;
+  }
+  .chapter-postcard {
+    width: 180px;
+    margin: -10px auto 0;
+  }
+  body .sky-header {
+    padding: 7px 9px;
+    flex-wrap: wrap;
+  }
+  body .sky-header nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  body .sky-header button {
+    padding: 8px 13px;
+    min-height: 44px;
+  }
+  body .sky-progress {
+    top: 122px;
+    font-size: 14px;
+  }
+  .music-retry {
+    font-size: 14px;
+    bottom: 172px;
+    padding: 10px 12px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .game-shell .welcome {
+    top: 85px;
+    left: 4%;
+    max-width: 92%;
+    width: 92%;
+    max-height: calc(100svh - 100px);
+    padding: 18px 24px;
+  }
+  .game-shell .welcome h1 {
+    font-size: 27px;
+    margin: 8px 0;
+  }
+  .game-shell .welcome h1 br,
+  .welcome-postcard,
+  .welcome-medallion,
+  .chapter-postcard {
+    display: none;
+  }
+  .game-shell .welcome h1 span {
+    display: inline;
+    margin-left: 12px;
+  }
+  .game-shell .welcome p {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+  .game-shell .welcome-tags {
+    display: none;
+  }
+  .game-shell .welcome > small {
+    margin-top: 10px;
+  }
+  .atlas-worlds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .adventure-atlas button.world-ticket {
+    display: flex;
+    padding: 13px;
+  }
+  .world-ticket .world-postcard {
+    max-height: 125px;
+  }
+  .adventure-atlas h2 {
+    font-size: 28px;
+  }
+  body .sky-header {
+    flex-wrap: nowrap;
+  }
+  body .sky-header nav {
+    width: auto;
+  }
+  body .sky-progress {
+    top: 80px;
+    max-width: 205px;
+    font-size: 12px;
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .world-ticket:hover,
+  .game-shell .primary:hover,
+  .sky-app .primary:hover {
+    transform: none;
+  }
+}

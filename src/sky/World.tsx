@@ -3,7 +3,10 @@ import { cloudLandmarks, type CloudId } from "./garden";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
-import type { Group } from "three";
+import { Vector3, type Group, type Mesh } from "three";
+import { dampAngle, type AvatarMotion } from "../game/motion";
+import { useReducedMotion } from "../game/useReducedMotion";
+import { playTone } from "../game/sound";
 import { Avatar } from "../game/Avatar";
 import { clearInput, input } from "../game/input";
 import { questions } from "./state";
@@ -43,6 +46,13 @@ function World({
   status,
 }: Props) {
   const avatar = useRef<Group>(null);
+  const lid = useRef<Mesh>(null);
+  const motion = useRef<AvatarMotion>({ speed: 0, airborne: false });
+  const reduced = useReducedMotion();
+  const cameraTarget = useRef(new Vector3());
+  const cameraPosition = useRef(new Vector3());
+  const desiredTarget = useRef(new Vector3());
+  const cameraReady = useRef(false);
   const checkpoint = useRef(save.sky.checkpoint);
   const player = useRef({
     x: 0,
@@ -89,6 +99,7 @@ function World({
       for (let step = 0; step < steps; step++) {
         if (canJump(now, jumpRequestedAt.current, supportedAt.current)) {
           p.vy = 6.3;
+          playTone("jump", save.muted);
           jumpRequestedAt.current = -Infinity;
           supportedAt.current = -Infinity;
         }
@@ -170,7 +181,8 @@ function World({
         }
       }
       if (avatar.current && (dx || dz))
-        avatar.current.rotation.y = Math.atan2(-dx, -dz);
+        avatar.current.rotation.y = dampAngle(avatar.current.rotation.y, Math.atan2(-dx, -dz), delta);
+      motion.current = { speed: Math.min(1, Math.hypot(dx, dz)), airborne: !p.grounded };
       const next = Object.fromEntries(
         [...starts.current].map(([id, start]) => [
           id,
@@ -183,15 +195,29 @@ function World({
         setDigits(next);
       }
     }
-    avatar.current?.position.set(p.x, p.y, p.z);
+    // Avatar geometry is centred on the physics capsule; sky coordinates are feet.
+    avatar.current?.position.set(p.x, p.y + 0.66, p.z);
     const cameraY = Math.max(-1.5, p.y);
-    camera.position.set(p.x + 3.2, cameraY + 6.7, p.z + 7);
-    camera.lookAt(p.x, cameraY, p.z - 2.4);
+    cameraPosition.current.set(p.x + 3.2, cameraY + 6.7, p.z + 7);
+    const snap = !cameraReady.current || reduced || camera.position.distanceTo(cameraPosition.current) > 9;
+    const blend = snap ? 1 : 1 - Math.exp(-10 * Math.min(delta, 0.1));
+    camera.position.lerp(cameraPosition.current, blend);
+    cameraTarget.current.lerp(desiredTarget.current.set(p.x, cameraY, p.z - 2.4), blend);
+    camera.lookAt(cameraTarget.current);
+    cameraReady.current = true;
+    // Reward dialogs pause gameplay, but the cosmetic opening must finish.
+    if (lid.current) {
+      const blend = reduced ? 1 : 1 - Math.exp(-8 * Math.min(delta, 0.1));
+      lid.current.rotation.x += ((chestOpen ? -0.95 : 0) - lid.current.rotation.x) * blend;
+      lid.current.position.y += ((chestOpen ? 0.97 : 0.67) - lid.current.position.y) * blend;
+      lid.current.position.z += ((chestOpen ? -0.35 : 0) - lid.current.position.z) * blend;
+    }
     if (status) {
       status.dataset.x = p.x.toFixed(2);
       status.dataset.y = p.y.toFixed(2);
       status.dataset.z = p.z.toFixed(2);
       status.dataset.grounded = String(p.grounded);
+      status.dataset.chestAngle = (lid.current?.rotation.x ?? 0).toFixed(2);
       status.dataset.tile = p.grounded
         ? (supportAt(p.x, p.z, starts.current, clock.current.now)?.id ?? "")
         : "";
@@ -202,8 +228,9 @@ function World({
     <>
       <color attach="background" args={["#a6dcff"]} />
       <fog attach="fog" args={["#a6dcff", 26, 80]} />
-      <hemisphereLight args={["#fff7e2", "#8496ce", 2.2]} />
-      <directionalLight position={[5, 12, 8]} intensity={1.6} />
+      <hemisphereLight args={["#fff7e2", "#8496ce", 1.55]} />
+      <directionalLight position={[-12, 6, -15]} color="#a8d8ff" intensity={0.5} />
+      <directionalLight position={[5, 12, 8]} color="#fff2d1" intensity={2.1} />
       {platforms
         .filter((tile) => digits[tile.id] !== 0)
         .map((tile) => (
@@ -334,8 +361,8 @@ function World({
           <meshStandardMaterial color="#a66946" />
         </mesh>
         <mesh
-          position={[0, chestOpen ? 0.97 : 0.67, chestOpen ? -0.35 : 0]}
-          rotation={[chestOpen ? -0.95 : 0, 0, 0]}
+          ref={lid}
+          position={[0, 0.67, 0]}
         >
           <boxGeometry args={[1.35, 0.23, 0.9]} />
           <meshStandardMaterial color="#ffc75b" />
@@ -343,6 +370,7 @@ function World({
       </group>
       <group ref={avatar}>
         <Avatar
+          motion={motion}
           swing={swing}
           appearance={save.appearance}
           {...save.equipment}
@@ -356,7 +384,7 @@ export default function SkyWorld(props: Props) {
   return (
     <Canvas
       dpr={1}
-      gl={{ antialias: false }}
+      gl={{ antialias: !props.save.lowQuality, powerPreference: "high-performance" }}
       camera={{ fov: 51, near: 0.1, far: 100 }}
       fallback={
         <p className="sky-fallback">

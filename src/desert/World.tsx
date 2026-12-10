@@ -15,6 +15,8 @@ import {
   type RapierRigidBody,
 } from "@react-three/rapier";
 import { Group, Vector2, Vector3, MathUtils } from "three";
+import { dampAngle, type AvatarMotion } from "../game/motion";
+import { playTone } from "../game/sound";
 import { Avatar } from "../game/Avatar";
 import { VoxelMesh, voxel as v, type Voxel } from "../game/VoxelMesh";
 import type { Save } from "../game/state";
@@ -318,8 +320,8 @@ export function World(props: WorldProps) {
   const { camera, gl } = useThree(),
     { world, rapier } = useRapier();
   const [trailVisible, setTrailVisible] = useState(-1);
-  const [walk, setWalk] = useState(0),
-    [swing, setSwing] = useState(0),
+  const motion = useRef<AvatarMotion>({ speed: 0, airborne: false });
+  const [swing, setSwing] = useState(0),
     [camelWalk, setCamelWalk] = useState(0);
   const spawn = useMemo(() => level.checkpoints[s.checkpoint] as Point, []),
     first = useRef(true),
@@ -467,10 +469,11 @@ export function World(props: WorldProps) {
         { x, y: input.jump && grounded ? 6.5 : rb.linvel().y, z },
         true,
       );
+      if (input.jump && grounded) playTone("jump", current.save.muted);
       input.jump = false;
       moving = v2.length() > 0.1;
       if (moving && visual.current)
-        visual.current.rotation.y = Math.atan2(-x, -z);
+        visual.current.rotation.y = dampAngle(visual.current.rotation.y, Math.atan2(-x, -z), dt);
       if (p.y < -2) respawn();
       if (camel.current && guideIndex.current < guidePath.current.length) {
         const cp = camel.current.position,
@@ -513,6 +516,7 @@ export function World(props: WorldProps) {
     } else {
       rb.setLinvel({ x: 0, y: rb.linvel().y, z: 0 }, true);
     }
+    motion.current = { speed: current.paused ? 0 : Math.min(1, Math.hypot(rb.linvel().x, rb.linvel().z) / 5.5), airborne: !grounded };
     const target = new Vector3(p.x, p.y + 0.7, p.z),
       desired = new Vector3(
         p.x + Math.sin(input.yaw) * 10 * Math.cos(input.pitch),
@@ -627,7 +631,7 @@ export function World(props: WorldProps) {
         camelX: camel.current?.position.x ?? -4,
         camelZ: camel.current?.position.z ?? 29,
       });
-      setWalk(moving ? Math.sin(clock.elapsedTime * 11) * 0.5 : 0);
+
       setCamelWalk(
         !current.paused && guideIndex.current < guidePath.current.length
           ? Math.sin(clock.elapsedTime * 7) * 0.35
@@ -639,11 +643,13 @@ export function World(props: WorldProps) {
     <>
       <color attach="background" args={["#75cef1"]} />
       <fog attach="fog" args={["#dfe7cc", 65, 135]} />
-      <ambientLight intensity={0.55} />
-      <hemisphereLight args={["#fff6ce", "#bfa06c", 0.65]} />
+      <ambientLight intensity={0.42} />
+      <hemisphereLight args={["#fff6ce", "#bfa06c", 1.05]} />
+      <directionalLight position={[20, 15, -20]} color="#b9e2fa" intensity={0.35} />
       <directionalLight
         position={[-18, 38, 22]}
-        intensity={1.7}
+        color="#fff0d3"
+        intensity={2.1}
         castShadow={!save.lowQuality}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-50}
@@ -726,7 +732,7 @@ export function World(props: WorldProps) {
             appearance={save.appearance}
             {...save.equipment}
             desertGear={s.scarf}
-            walking={walk}
+            motion={motion}
             swing={swing}
             paused={paused}
           />

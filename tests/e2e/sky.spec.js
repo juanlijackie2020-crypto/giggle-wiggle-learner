@@ -172,6 +172,7 @@ test("all three bridges, checkpoint retry, questions and permanent rainbow rewar
     await quiz.getByRole("button", { name: value, exact: true }).click();
   await quiz.getByRole("button", { name: "开启彩虹宝箱" }).click();
   await expect(page.getByText(/彩虹方块 ×8/)).toBeVisible();
+  await expect.poll(async () => Number(await world.getAttribute("data-chest-angle"))).toBeLessThan(-0.9);
   await page.goto("/");
   await page.getByRole("button", { name: "开始过桥" }).click();
   await expect(page.getByTestId("sky-world")).toHaveAttribute(

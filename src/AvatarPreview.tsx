@@ -30,14 +30,17 @@ export default function AvatarPreview({
       aria-label="可拖动旋转的角色预览"
     >
       <Canvas
-        dpr={1}
+        shadows
+        dpr={[1, 1.5]}
         camera={{ position: [2, 1.6, -3.6], fov: 38 }}
-        gl={{ antialias: false }}
+        gl={{ antialias: true }}
       >
         <Ready done={() => setReady(true)} />
-        <color attach="background" args={["#a9e6db"]} />
-        <ambientLight intensity={2} />
-        <directionalLight position={[2, 5, -4]} intensity={2} />
+        <color attach="background" args={["#d8ede1"]} />
+        <ambientLight intensity={0.45} />
+        <hemisphereLight args={["#fff6de", "#789e93", 1.1]} />
+        <directionalLight position={[2, 5, -4]} color="#fff1d9" intensity={2.2} castShadow shadow-mapSize={[512,512]} shadow-normalBias={0.03} />
+        <directionalLight position={[-3, 2, 3]} color="#b9e5ff" intensity={0.6} />
         <group rotation={[0, -0.2, 0]}>
           <Avatar
             appearance={appearance}
@@ -45,8 +48,14 @@ export default function AvatarPreview({
             desertGear={desertGear}
           />
         </group>
-        <Box p={[0, -0.73, 0]} s={[1.6, 0.12, 1.4]} c="#66aa45" />
+        <Box p={[0, -0.73, 0]} s={[1.6, 0.12, 1.4]} c="#87bba0" />
+        <mesh position={[0,-0.88,0]} receiveShadow>
+          <cylinderGeometry args={[1.3,1.4,0.2,48]} />
+          <meshStandardMaterial color="#f8edcf" roughness={0.75} />
+        </mesh>
         <OrbitControls
+          enableDamping
+          dampingFactor={0.1}
           enablePan={false}
           enableZoom={false}
           target={[0, 0.35, 0]}

@@ -26,7 +26,7 @@ export function VoxelMesh({ parts }: { parts: Voxel[] }) {
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshLambertMaterial vertexColors />
+      <meshStandardMaterial vertexColors roughness={0.72} metalness={0.025} />
     </mesh>
   );
 }

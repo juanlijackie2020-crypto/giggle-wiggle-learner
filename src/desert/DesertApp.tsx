@@ -9,6 +9,8 @@ import {
 import { GameBoundary, Loading, Joystick } from "../GameUI";
 import Inventory from "../Inventory";
 import { input, clearInput } from "../game/input";
+import { useLevelMusic, MusicSetting } from "../LevelMusic";
+import { WorldPostcard } from "../WorldPostcard";
 import { stopVoice, playVoice } from "../game/dialogueAudio";
 import { playTone } from "../game/sound";
 import {
@@ -219,20 +221,13 @@ export default function DesertApp({
     [caption, setCaption] = useState(""),
     [audioError, setAudioError] = useState(false),
     [opening, setOpening] = useState(false);
-  const music = useRef<HTMLAudioElement>(null);
+
   const controller = useRef<DesertController | null>(null),
     timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     rewardTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const paused =
     !started || panel !== "none" || hidden || externalPaused || !!error;
-  useEffect(() => {
-    const track = music.current;
-    if (!track) return;
-    track.volume = save.effectsVolume * 0.18;
-    if (paused || save.muted) track.pause();
-    else void track.play().catch(() => {});
-    return () => track.pause();
-  }, [paused, save.muted, save.effectsVolume]);
+  const music = useLevelMusic("audio/desert/oasis-loop.mp3", paused, save);
   const latest = useRef({ save, status, panel, paused });
   latest.current = { save, status, panel, paused };
   const send = (action: DesertAction) => dispatch({ type: "desert", action });
@@ -492,12 +487,7 @@ export default function DesertApp({
   };
   return (
     <main className="game-shell desert-shell">
-      <audio
-        ref={music}
-        src={`${import.meta.env.BASE_URL}audio/desert/oasis-loop.mp3`}
-        preload="none"
-        loop
-      />
+      {music.element}
       <div
         className="viewport"
         data-testid="desert-world"
@@ -675,9 +665,7 @@ export default function DesertApp({
       )}
       {!started && !error && ready && panel === "none" && (
         <Modal title="下一站，沙漠神殿！" close={onLevels}>
-          <div className="desert-welcome-art">
-            ☀ <span>◇ ◇ ◇</span> 🐪
-          </div>
+          <div className="chapter-postcard"><WorldPostcard level={2} /></div>
           <p>找齐三块机关石板和八块路边石板，再去打开神殿宝箱。</p>
           <ol>
             <li>每个迷宫格藏着一块路边石板。靠近会弹出来，走近就自动收集。</li>
@@ -687,6 +675,7 @@ export default function DesertApp({
           <button
             className="primary"
             onClick={() => {
+              music.begin();
               setStarted(true);
               clearInput();
               input.yaw = 0;
@@ -986,6 +975,7 @@ export default function DesertApp({
       {panel === "pause" && (
         <Modal title="在绿洲歇一会儿" close={() => setPanel("none")}>
           <p>当前石板、题目和永久收藏自动保存。</p>
+          <MusicSetting save={save} dispatch={dispatch} />
           <div className="desert-choice-grid">
             <button className="primary" onClick={() => setPanel("none")}>
               继续冒险

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useMemo, useState, memo, createRef } from "react";
+import { dampAngle, type AvatarMotion } from "./motion";
+import { playTone } from "./sound";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Sky } from "@react-three/drei";
 import {
@@ -603,7 +605,7 @@ export function Scene({
   };
   const { camera, gl } = useThree(),
     { rapier, world } = useRapier();
-  const [walk, setWalk] = useState(0);
+  const motion = useRef<AvatarMotion>({ speed: 0, airborne: false });
   const [swing, setSwing] = useState(0);
   const lastStatus = useRef(0),
     lastBump = useRef(-10);
@@ -709,9 +711,10 @@ export function Scene({
         { x, y: input.jump && grounded ? 6.5 : rb.linvel().y, z },
         true,
       );
+      if (input.jump && grounded) playTone("jump", s.save.muted);
       input.jump = false;
       if (visual.current && v.length() > 0.1)
-        visual.current.rotation.y = Math.atan2(-x, -z);
+        visual.current.rotation.y = dampAngle(visual.current.rotation.y, Math.atan2(-x, -z), delta);
       if (p.y < -2) {
         respawn();
         s.onBump();
@@ -753,6 +756,7 @@ export function Scene({
       rb.setLinvel({ x: 0, y: rb.linvel().y, z: 0 }, true);
       clearInput();
     }
+    motion.current = { speed: s.paused ? 0 : Math.min(1, Math.hypot(rb.linvel().x, rb.linvel().z) / 4.2), airborne: !grounded };
     camera.position.lerp(
       new THREE.Vector3(
         p.x + Math.sin(input.yaw) * 9 * Math.cos(input.pitch),
@@ -808,11 +812,7 @@ export function Scene({
         draws: gl.info.render.calls,
         nearbyAnimals,
       });
-      setWalk(
-        !s.paused && Math.abs(rb.linvel().x) + Math.abs(rb.linvel().z) > 0.3
-          ? Math.sin(clock.elapsedTime * 11) * 0.5
-          : 0,
-      );
+
     }
   });
   return (
@@ -825,11 +825,13 @@ export function Scene({
         inclination={0.5}
         azimuth={0.2}
       />
-      <ambientLight intensity={0.65} />
-      <hemisphereLight args={["#fff6dd", "#6d9762", 0.8]} />
+      <ambientLight intensity={0.42} />
+      <hemisphereLight args={["#fff6dd", "#6d9762", 1.1]} />
+      <directionalLight position={[18, 12, -14]} color="#c2e6ff" intensity={0.35} />
       <directionalLight
         position={[-12, 25, 8]}
-        intensity={1.8}
+        color="#fff1d4"
+        intensity={2}
         castShadow={!save.lowQuality}
         shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-48}
@@ -890,7 +892,7 @@ export function Scene({
         <group ref={visual}>
           <Avatar
             appearance={save.appearance}
-            walking={walk}
+            motion={motion}
             pickaxe={save.equipment.pickaxe}
             backpack={save.equipment.backpack}
             swing={swing}
