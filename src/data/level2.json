@@ -1,0 +1,140 @@
+{
+  "id": 2,
+  "name": "沙漠神殿大迷宫",
+  "size": 96,
+  "maze": {
+    "columns": 4,
+    "rows": 4,
+    "cellSize": 6,
+    "entrance": 1,
+    "exit": 13,
+    "edges": [
+      [0, 4],
+      [1, 5],
+      [2, 3],
+      [2, 6],
+      [4, 5],
+      [4, 8],
+      [5, 6],
+      [5, 9],
+      [6, 7],
+      [7, 11],
+      [8, 9],
+      [8, 12],
+      [9, 10],
+      [9, 13],
+      [10, 11],
+      [10, 14],
+      [14, 15]
+    ]
+  },
+  "tablets": [
+    {
+      "id": "tablet-0",
+      "cell": 0,
+      "name": "太阳石板"
+    },
+    {
+      "id": "tablet-1",
+      "cell": 3,
+      "name": "月亮石板"
+    },
+    {
+      "id": "tablet-2",
+      "cell": 15,
+      "name": "星星石板"
+    }
+  ],
+  "looseEdge": [2, 3],
+  "checkpoints": [
+    [0, 1, 33],
+    [0, 1, 15],
+    [0, 1, -24]
+  ],
+  "chest": [0, 0.7, -36],
+  "reward": {
+    "id": "level-2:gold-key:v1",
+    "item": "gold-key",
+    "quantity": 1
+  },
+  "skeletons": [[-18, 0, 5], [-18, 0, -13], [19, 0, -8]],
+  "animals": [
+    {
+      "id": "camel",
+      "name": "骆驼阿沙",
+      "position": [-4, 0, 29]
+    },
+    {
+      "id": "fennec",
+      "name": "耳廓狐米米",
+      "position": [4, 0, 24]
+    },
+    {
+      "id": "lizard",
+      "name": "蜥蜴点点",
+      "position": [-4, 0, -23]
+    }
+  ],
+  "markers": [
+    {
+      "id": "oasis",
+      "task": "discover",
+      "name": "绿洲",
+      "position": [-8, 0, 34]
+    },
+    {
+      "id": "sundial",
+      "task": "discover",
+      "name": "日晷",
+      "position": [27, 0, 5]
+    },
+    {
+      "id": "mural",
+      "task": "discover",
+      "name": "神殿壁画",
+      "position": [-7, 0, -31]
+    },
+    {
+      "id": "track-1",
+      "task": "tracks",
+      "name": "第一组脚印",
+      "position": [25, 0, 17]
+    },
+    {
+      "id": "track-2",
+      "task": "tracks",
+      "name": "第二组脚印",
+      "position": [25, 0, -3]
+    },
+    {
+      "id": "track-3",
+      "task": "tracks",
+      "name": "第三组脚印",
+      "position": [25, 0, -23]
+    },
+    {
+      "id": "courtyard",
+      "task": "tracks",
+      "name": "回到中庭",
+      "position": [0, 0, -24]
+    }
+  ],
+  "ores": [
+    {
+      "id": "desert-quartz-0",
+      "position": [-28, 0, 13]
+    },
+    {
+      "id": "desert-quartz-1",
+      "position": [29, 0, -16]
+    }
+  ],
+  "deadEndClues": [
+    {
+      "id": "sun-niche",
+      "cell": 12,
+      "name": "日光壁龛",
+      "text": "这里是日光壁龛，记住蓝色图案。回到上一个岔路，还有别的路可以走。"
+    }
+  ]
+}

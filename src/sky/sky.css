@@ -1,0 +1,159 @@
+.sky-app {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #a6dcff;
+  color: #233757;
+}
+.sky-world {
+  position: absolute;
+  inset: 0;
+}
+.sky-header,
+.sky-progress {
+  position: absolute;
+  border: 2px solid #fff;
+  border-radius: 16px;
+  padding: 10px 14px;
+  background: #eff8ff;
+  box-shadow: 0 4px 0 #738ac166;
+}
+.sky-header {
+  inset: max(10px, env(safe-area-inset-top)) 12px auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.sky-header nav,
+.sky-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sky-progress {
+  top: 88px;
+  left: 12px;
+  max-width: min(250px, 72vw);
+}
+.sky-progress p {
+  margin: 4px 0 0;
+}
+.sky-app button {
+  min-height: 42px;
+}
+.sky-jump {
+  position: absolute;
+  right: 20px;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  width: 82px;
+  height: 66px;
+  touch-action: none;
+}
+.sky-app .joystick {
+  position: absolute;
+  left: 16px;
+  bottom: 22px;
+  touch-action: none;
+}
+.sky-overlay .panel {
+  width: min(540px, 94vw);
+  max-height: 92dvh;
+  overflow: auto;
+}
+.sky-options {
+  margin: 12px 0;
+}
+.sky-options button {
+  min-width: 58px;
+}
+.sky-countdown {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  color: #293457;
+  background: #fff;
+  font-weight: 900;
+  box-shadow: 0 1px 5px #25345188;
+}
+.sky-countdown {
+  user-select: none;
+}
+.sky-countdown[data-seconds="2"] {
+  animation: sky-pulse 1s ease-in-out infinite;
+}
+.sky-countdown[data-seconds="1"] {
+  background: #ffe0e4;
+  color: #981933;
+}
+.sky-countdown[data-paused="true"] {
+  animation-play-state: paused;
+}
+@keyframes sky-pulse {
+  50% {
+    opacity: 0.58;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-countdown {
+    animation: none !important;
+  }
+}
+.sky-fallback {
+  position: absolute;
+  inset: 45% 12px auto;
+  text-align: center;
+}
+@media (max-width: 480px) {
+  .sky-header {
+    padding: 5px 8px;
+  }
+  .sky-progress {
+    top: 72px;
+    font-size: 0.9rem;
+  }
+}
+
+.sky-cloud-label {
+  display: block;
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: #f9fcff;
+  color: #233757;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sky-task-tracker {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #e1eefb;
+}
+.sky-mine {
+  position: absolute;
+  right: 20px;
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 74px);
+  width: 82px;
+  touch-action: manipulation;
+}
+.sky-mine-feedback {
+  position: absolute;
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 122px);
+  right: 20px;
+  max-width: min(230px, 60vw);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: #eff8ff;
+}
+@media (max-width: 480px) {
+  .sky-header nav {
+    gap: 3px;
+  }
+  .sky-header button {
+    padding-inline: 8px;
+  }
+}
